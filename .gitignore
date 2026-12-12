@@ -1,0 +1,15 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+**/.secrets/
+*.keypair.json
+
+# Anchor build output (keep only the IDL, which the app imports)
+app/anchor/target/*
+!app/anchor/target/idl/
+app/anchor/target/idl/hello_world.json
+node_modules/
+
+# Backend runtime data (job metadata, photos)
+backend/data/
