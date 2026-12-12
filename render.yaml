@@ -1,0 +1,33 @@
+# Render Blueprint for the Groundwork backend.
+# Secrets (sync: false) are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: groundwork-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: COINGECKO_PLAN
+        value: pro
+      - key: PRICE_SIGNER_SECRET
+        sync: false
+      - key: FAUCET_SECRET
+        sync: false
+      - key: SOLANA_RPC_URL
+        value: https://api.devnet.solana.com
+      - key: PROGRAM_ID
+        value: HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ
+      - key: DEMO_MINT
+        value: EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY
+      # devnetMint=mainnetMint: set once the reference mainnet token is chosen
+      - key: MINT_MAP
+        sync: false
+      - key: DATA_DIR
+        value: ./data
