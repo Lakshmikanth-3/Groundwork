@@ -1,85 +1,73 @@
-import { StatusBar } from 'expo-status-bar'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { router } from 'expo-router'
+import { openURL } from 'expo-linking'
+import { Text, View } from 'react-native'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { HELLO_WORLD_PROGRAM_ADDRESS } from '@project/anchor'
+import { GROUNDWORK_PROGRAM_ADDRESS } from '@project/anchor'
 import { AppAddressLink } from '../components/app-address-link'
-import { CounterFeature } from '../features/counter/counter-feature'
-import { NetworkUiSelect } from '../features/network/network-ui-select'
+import { Button, Card, ErrorText, H1, H2, P, Screen } from '../components/ui'
+import { useBalanceQuery } from '../features/account/data-access/use-balance-query'
 import { useNetwork } from '../features/network/use-network'
-import { formatError } from '../utils/format-error'
-import { identity } from './_layout'
+import { api } from '../lib/api'
 
-export default function App() {
-  const insets = useSafeAreaInsets()
+export default function Home() {
   const { account, connect, disconnect } = useMobileWallet()
-  const { chain } = useNetwork()
-  const walletMutation = useMutation({ mutationFn: (action: () => Promise<unknown>) => action() })
-  const isBusy = walletMutation.isPending
-
-  useEffect(() => {
-    if (account) {
-      console.log('Connected account:', account.address)
-    }
-  }, [account])
+  const { getFaucetUrl } = useNetwork()
+  const balance = useBalanceQuery()
+  const wallet = useMutation({ mutationFn: (fn: () => Promise<unknown>) => fn() })
+  const faucet = useMutation({
+    mutationFn: () => api.faucet(account!.address),
+    onSuccess: () => balance.refetch(),
+  })
 
   return (
-    // Anchor the content to the top so the layout stays put when content changes, and scroll when it
-    // outgrows the screen.
-    <ScrollView
-      className="flex-1 bg-white dark:bg-black"
-      contentContainerClassName="items-center px-8"
-      contentContainerStyle={{ paddingBottom: insets.bottom, paddingTop: insets.top + 64 }}
-    >
-      {/* Heading */}
-      <Text className="text-4xl font-extrabold text-gray-800 dark:text-white mb-3 tracking-tight">{identity.name}</Text>
-
-      {/* Subheading */}
-      <Text className="text-base text-gray-600 dark:text-gray-400 mb-8 text-center max-w-sm">
-        Start customizing your app by editing{' '}
-        <Text className="font-semibold text-gray-800 dark:text-white">src/app/index.tsx</Text>
-      </Text>
-
-      <View className="mb-4">
-        <AppAddressLink address={HELLO_WORLD_PROGRAM_ADDRESS} label="Program" />
+    <Screen>
+      <View className="gap-2 pt-2">
+        <H1>Paid real-world work, in your community&apos;s token</H1>
+        <P muted>
+          Communities post dollar-priced jobs on a map. You do them, prove it with an in-app photo, and get paid from a
+          Solana escrow — only for tokens that CoinGecko data shows are safe and sellable.
+        </P>
       </View>
 
-      <View className="mb-8 items-center">
-        {account ? (
-          <View className="items-center">
-            <View className="mb-2">
-              <AppAddressLink address={account.address.toString()} label="Wallet" />
-            </View>
-            <Pressable
-              disabled={isBusy}
-              onPress={() => walletMutation.mutate(disconnect)}
-              className={`bg-red-500 px-6 py-3 rounded-xl active:bg-red-600 ${isBusy ? 'opacity-50' : ''}`}
-            >
-              <Text className="text-white font-bold">{isBusy ? 'Working...' : 'Disconnect Wallet'}</Text>
-            </Pressable>
+      {!account ? (
+        <Card>
+          <H2>Connect your wallet</H2>
+          <P muted>Signing happens in your wallet app through Mobile Wallet Adapter. Groundwork runs on devnet.</P>
+          <Button label="Connect wallet" busy={wallet.isPending} onPress={() => wallet.mutate(connect)} />
+          <ErrorText error={wallet.error} />
+        </Card>
+      ) : (
+        <>
+          <View className="gap-3">
+            <Button label="Find work nearby" onPress={() => router.push('/work')} />
+            <Button label="Post a job" kind="secondary" onPress={() => router.push('/post')} />
+            <Button label="My posted jobs" kind="secondary" onPress={() => router.push('/poster')} />
+            <Button label="Check any token" kind="secondary" onPress={() => router.push('/check')} />
           </View>
-        ) : (
-          <Pressable
-            disabled={isBusy}
-            onPress={() => walletMutation.mutate(connect)}
-            className={`bg-blue-600 px-6 py-3 rounded-xl active:bg-blue-700 ${isBusy ? 'opacity-50' : ''}`}
-          >
-            <Text className="text-white font-bold text-lg">{isBusy ? 'Working...' : 'Connect Wallet'}</Text>
-          </Pressable>
-        )}
-        {walletMutation.error ? (
-          <Text className="text-red-500 mt-3 text-center max-w-sm">{formatError(walletMutation.error)}</Text>
-        ) : null}
-        <View className="mt-4">
-          <NetworkUiSelect />
-        </View>
+
+          <Card>
+            <AppAddressLink address={account.address} label="Wallet" />
+            <Text className="text-stone-600 dark:text-stone-400">
+              {balance.data === undefined || balance.data === null
+                ? 'Balance …'
+                : `${(Number(balance.data) / 1e9).toFixed(3)} devnet SOL`}
+            </Text>
+            <P muted>New here? Get devnet SOL for fees and demo community tokens to post jobs with.</P>
+            <Button label="Get demo funds" kind="secondary" busy={faucet.isPending} onPress={() => faucet.mutate()} />
+            {faucet.data ? <Text className="text-emerald-700 text-sm">Demo funds sent.</Text> : null}
+            {faucet.error ? (
+              <Text className="text-sm text-amber-700" onPress={() => void openURL(getFaucetUrl(account.address))}>
+                {String((faucet.error as Error).message)} — or use faucet.solana.com (tap)
+              </Text>
+            ) : null}
+            <Button label="Disconnect" kind="secondary" onPress={() => wallet.mutate(disconnect)} />
+          </Card>
+        </>
+      )}
+      <View className="items-center">
+        <AppAddressLink address={GROUNDWORK_PROGRAM_ADDRESS} label="Program (devnet)" />
       </View>
-
-      {account ? <CounterFeature key={chain} /> : null}
-
-      <StatusBar style="auto" />
-    </ScrollView>
+    </Screen>
   )
 }

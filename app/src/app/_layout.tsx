@@ -1,19 +1,15 @@
 import '../global.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Slot } from 'expo-router'
-import {
-  AppIdentity,
-  createSolanaDevnet,
-  createSolanaLocalnet,
-  MobileWalletProvider,
-} from '@wallet-ui/react-native-kit'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { AppIdentity, createSolanaDevnet, MobileWalletProvider } from '@wallet-ui/react-native-kit'
 import { NetworkProvider } from '../features/network/network-provider'
 
-// Localnet: run `npx solana-mobile@latest localnet` to start it and forward it to the device.
-const networks = [createSolanaDevnet(), createSolanaLocalnet({ url: 'http://localhost:8899' })]
-export const identity: AppIdentity = { name: 'App' }
-const queryClient = new QueryClient()
+// The Groundwork program is deployed on devnet.
+const networks = [createSolanaDevnet()]
+export const identity: AppIdentity = { name: 'Groundwork' }
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } })
 
 export default function Layout() {
   return (
@@ -22,7 +18,16 @@ export default function Layout() {
         networks={networks}
         render={({ selectedNetwork }) => (
           <MobileWalletProvider cluster={selectedNetwork} identity={identity}>
-            <Slot />
+            <Stack screenOptions={{ headerShadowVisible: false }}>
+              <Stack.Screen name="index" options={{ title: 'Groundwork' }} />
+              <Stack.Screen name="check" options={{ title: 'Token health' }} />
+              <Stack.Screen name="post" options={{ title: 'Post a job' }} />
+              <Stack.Screen name="work" options={{ title: 'Jobs near you' }} />
+              <Stack.Screen name="poster" options={{ title: 'My jobs' }} />
+              <Stack.Screen name="job/[job]" options={{ title: 'Job' }} />
+              <Stack.Screen name="capture" options={{ title: 'Proof photo', headerShown: false }} />
+            </Stack>
+            <StatusBar style="auto" />
           </MobileWalletProvider>
         )}
       />
