@@ -1,7 +1,7 @@
 // Here we export some useful types and functions for interacting with the Anchor program.
-import HelloWorldIDL from '../target/idl/hello_world.json'
+import GroundworkIDL from '../target/idl/groundwork.json'
 
 // Re-export the generated IDL and type
-export { HelloWorldIDL }
+export { GroundworkIDL }
 
 export * from './client/js'

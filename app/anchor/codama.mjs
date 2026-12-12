@@ -1,5 +1,5 @@
 export default {
-  idl: 'target/idl/hello_world.json',
+  idl: 'target/idl/groundwork.json',
   scripts: {
     js: {
       from: '@codama/renderers-js',

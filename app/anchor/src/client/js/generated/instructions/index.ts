@@ -6,5 +6,13 @@
  * @see https://github.com/codama-idl/codama
  */
 
-export * from './increment'
-export * from './initialize'
+export * from './acceptSlot'
+export * from './approve'
+export * from './createJob'
+export * from './dispute'
+export * from './initializeConfig'
+export * from './refundUnclaimed'
+export * from './releaseAfterTimeout'
+export * from './settle'
+export * from './submitClaim'
+export * from './updateConfig'
