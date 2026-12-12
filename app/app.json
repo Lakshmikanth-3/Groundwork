@@ -1,26 +1,29 @@
 {
   "expo": {
-    "scheme": "app",
+    "name": "Groundwork",
+    "slug": "groundwork",
+    "scheme": "groundwork",
+    "version": "1.0.0",
     "userInterfaceStyle": "automatic",
-    "orientation": "default",
-    "web": {
-      "output": "static"
-    },
-    "name": "app",
-    "slug": "app",
+    "orientation": "portrait",
+    "platforms": ["android"],
     "android": {
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.app"
+      "package": "xyz.groundwork.app",
+      "versionCode": 1,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE"],
+      "permissions": ["android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.POST_NOTIFICATIONS"]
+    },
+    "extra": {
+      "backendUrl": "http://10.0.2.2:8787",
+      "demoMint": "EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY"
     },
     "plugins": [
-      [
-        "expo-dev-client",
-        {
-          "showMenuAtLaunch": false,
-          "skipOnboarding": true
-        }
-      ],
-      "expo-router"
+      ["expo-dev-client", { "showMenuAtLaunch": false, "skipOnboarding": true }],
+      "expo-router",
+      ["expo-camera", { "cameraPermission": "Groundwork uses the camera to take proof-of-work photos. Gallery photos are not accepted.", "recordAudioAndroid": false }],
+      ["expo-location", { "locationWhenInUsePermission": "Groundwork uses your location to show nearby jobs and to tag proof photos." }],
+      "expo-notifications",
+      "@maplibre/maplibre-react-native"
     ]
   }
 }
