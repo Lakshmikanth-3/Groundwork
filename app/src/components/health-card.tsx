@@ -1,47 +1,54 @@
 import { Text, View } from 'react-native'
 import type { Health } from '../lib/api'
 import { fmtUsd } from '../lib/chain'
-import { Attribution, Card, H2, Row } from './ui'
+import { colors } from '../lib/theme'
+import { Attribution, Card, Divider, Icon, Pill, Stat } from './ui'
 
 // Token health card: CoinGecko onchain data, every gate check with its reason in plain words.
 export function HealthCard({ health }: { health: Health }) {
   const t = health.token
+  const passed = health.checks.filter((c) => c.pass).length
   return (
     <Card tone={health.pass ? 'good' : 'bad'}>
-      <View className="flex-row items-center justify-between">
-        <H2>
-          {t.name ?? 'Unknown token'} {t.symbol ? `(${t.symbol})` : ''}
-        </H2>
-        <Text
-          className={`px-3 py-1 rounded-full text-white font-bold text-xs ${health.pass ? 'bg-emerald-700' : 'bg-red-600'}`}
-        >
-          {health.pass ? 'CAN FUND JOBS' : 'BLOCKED'}
-        </Text>
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-1 gap-1">
+          <Text className="text-white text-xl font-extrabold">{t.name ?? 'Unknown token'}</Text>
+          {t.symbol ? <Text className="text-slate-400 text-sm font-semibold">${t.symbol}</Text> : null}
+        </View>
+        <Pill label={health.pass ? 'CAN FUND JOBS' : 'BLOCKED'} tone={health.pass ? 'good' : 'bad'} icon={health.pass ? 'shield-checkmark' : 'ban'} />
       </View>
+
+      <View className="flex-row gap-2">
+        <Stat label="Price" value={fmtUsd(t.priceUsd, t.priceUsd && t.priceUsd < 0.01 ? 6 : 4)} />
+        <Stat label="Liquidity" value={fmtUsd(t.liquidityUsd, 0)} color={colors.cyan} />
+      </View>
+      <View className="flex-row gap-2">
+        <Stat label="24h volume" value={fmtUsd(t.volume24hUsd, 0)} color={colors.violet} />
+        <Stat label="Holders" value={t.holders?.toLocaleString('en-US') ?? '—'} color={colors.amber} />
+      </View>
+
+      <Divider />
+      <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">
+        Safety checks · {passed}/{health.checks.length} passed
+      </Text>
       {health.checks.map((c) => (
-        <View key={c.id} className="flex-row gap-2">
-          <Text className="text-base">{c.pass ? '✅' : '⛔'}</Text>
+        <View key={c.id} className="flex-row gap-3">
+          <View className={`w-7 h-7 rounded-full items-center justify-center ${c.pass ? 'bg-emerald-500/15' : 'bg-rose-500/15'}`}>
+            <Icon name={c.pass ? 'checkmark' : 'close'} size={16} color={c.pass ? colors.green : colors.rose} />
+          </View>
           <View className="flex-1">
-            <Text className="text-stone-900 dark:text-white font-semibold">{c.label}</Text>
-            <Text className="text-stone-500 dark:text-stone-400 text-sm">{c.detail}</Text>
+            <Text className="text-white font-semibold">{c.label}</Text>
+            <Text className="text-slate-400 text-sm">{c.detail}</Text>
           </View>
         </View>
       ))}
-      <View className="h-px bg-stone-200 dark:bg-stone-700 my-1" />
-      <Row label="Price" value={fmtUsd(t.priceUsd, t.priceUsd && t.priceUsd < 0.01 ? 8 : 4)} />
-      <Row label="Liquidity" value={fmtUsd(t.liquidityUsd, 0)} />
-      <Row label="24h volume" value={fmtUsd(t.volume24hUsd, 0)} />
-      <Row label="Holders" value={t.holders?.toLocaleString('en-US') ?? '—'} />
       {t.gtScoreDetails ? (
-        <Row
-          label="Score breakdown"
-          value={Object.entries(t.gtScoreDetails)
+        <Text className="text-slate-500 text-xs">
+          GT score breakdown:{' '}
+          {Object.entries(t.gtScoreDetails)
             .map(([k, v]) => `${k} ${Math.round(Number(v))}`)
             .join(' · ')}
-        />
-      ) : null}
-      {health.mint !== health.referenceMint ? (
-        <Text className="text-xs text-stone-500">Devnet test token priced from mainnet {health.referenceMint.slice(0, 6)}…</Text>
+        </Text>
       ) : null}
       <Attribution />
     </Card>
