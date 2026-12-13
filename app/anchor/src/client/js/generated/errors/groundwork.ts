@@ -49,6 +49,8 @@ export const GROUNDWORK_ERROR__ZERO_PRICE = 0x177e // 6014
 export const GROUNDWORK_ERROR__PAYOUT_ABOVE_CAP = 0x177f // 6015
 /** NothingToRefund: Nothing to refund */
 export const GROUNDWORK_ERROR__NOTHING_TO_REFUND = 0x1780 // 6016
+/** Unauthorized: Only the program's upgrade authority can do this */
+export const GROUNDWORK_ERROR__UNAUTHORIZED = 0x1781 // 6017
 
 export type GroundworkError =
   | typeof GROUNDWORK_ERROR__DEADLINE_NOT_PASSED
@@ -66,6 +68,7 @@ export type GroundworkError =
   | typeof GROUNDWORK_ERROR__PAYOUT_ABOVE_CAP
   | typeof GROUNDWORK_ERROR__PRICE_NOTE_MISMATCH
   | typeof GROUNDWORK_ERROR__STALE_PRICE_NOTE
+  | typeof GROUNDWORK_ERROR__UNAUTHORIZED
   | typeof GROUNDWORK_ERROR__WRONG_PRICE_SIGNER
   | typeof GROUNDWORK_ERROR__ZERO_PRICE
 
@@ -87,6 +90,7 @@ if (process.env['NODE_ENV'] !== 'production') {
     [GROUNDWORK_ERROR__PAYOUT_ABOVE_CAP]: `The dollar payout needs more tokens than the slot escrow holds (price fell beyond the buffer)`,
     [GROUNDWORK_ERROR__PRICE_NOTE_MISMATCH]: `The price note is for a different job or mint`,
     [GROUNDWORK_ERROR__STALE_PRICE_NOTE]: `The price note is too old or dated in the future`,
+    [GROUNDWORK_ERROR__UNAUTHORIZED]: `Only the program's upgrade authority can do this`,
     [GROUNDWORK_ERROR__WRONG_PRICE_SIGNER]: `The price note is not signed by the configured price signer`,
     [GROUNDWORK_ERROR__ZERO_PRICE]: `The price is zero`,
   }

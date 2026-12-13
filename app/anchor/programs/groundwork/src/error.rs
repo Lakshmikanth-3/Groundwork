@@ -36,4 +36,6 @@ pub enum ErrorCode {
     PayoutAboveCap,
     #[msg("Nothing to refund")]
     NothingToRefund,
+    #[msg("Only the program's upgrade authority can do this")]
+    Unauthorized,
 }

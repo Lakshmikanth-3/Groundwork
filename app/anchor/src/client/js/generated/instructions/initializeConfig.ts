@@ -16,6 +16,7 @@ import {
   getBytesEncoder,
   getI64Decoder,
   getI64Encoder,
+  getProgramDerivedAddress,
   getStructDecoder,
   getStructEncoder,
   SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS,
@@ -57,6 +58,7 @@ export type InitializeConfigInstruction<
   TProgram extends string = typeof GROUNDWORK_PROGRAM_ADDRESS,
   TAccountAdmin extends string | AccountMeta<string> = string,
   TAccountConfig extends string | AccountMeta<string> = string,
+  TAccountProgramData extends string | AccountMeta<string> = string,
   TAccountSystemProgram extends string | AccountMeta<string> = '11111111111111111111111111111111',
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
@@ -67,6 +69,7 @@ export type InitializeConfigInstruction<
         ? WritableSignerAccount<TAccountAdmin> & AccountSignerMeta<TAccountAdmin>
         : TAccountAdmin,
       TAccountConfig extends string ? WritableAccount<TAccountConfig> : TAccountConfig,
+      TAccountProgramData extends string ? ReadonlyAccount<TAccountProgramData> : TAccountProgramData,
       TAccountSystemProgram extends string ? ReadonlyAccount<TAccountSystemProgram> : TAccountSystemProgram,
       ...TRemainingAccounts,
     ]
@@ -116,10 +119,16 @@ export function getInitializeConfigInstructionDataCodec(): FixedSizeCodec<
 export type InitializeConfigAsyncInput<
   TAccountAdmin extends InstructionSignerInput = InstructionSignerInput,
   TAccountConfig extends InstructionAccountInput = InstructionAccountInput,
+  TAccountProgramData extends InstructionAccountInput = InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput = InstructionAccountInput,
 > = {
   admin: TAccountAdmin
   config?: TAccountConfig
+  /**
+   * Only the program's upgrade authority (the deployer) may set the admin and price signer,
+   * so nobody can front-run initialization after a deploy.
+   */
+  programData?: TAccountProgramData
   systemProgram?: TAccountSystemProgram
   priceSigner: InitializeConfigInstructionDataArgs['priceSigner']
   maxPriceAgeSecs: InitializeConfigInstructionDataArgs['maxPriceAgeSecs']
@@ -129,16 +138,18 @@ export type InitializeConfigAsyncInput<
 export async function getInitializeConfigInstructionAsync<
   TAccountAdmin extends InstructionSignerInput,
   TAccountConfig extends InstructionAccountInput,
+  TAccountProgramData extends InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput,
   TProgramAddress extends Address = typeof GROUNDWORK_PROGRAM_ADDRESS,
 >(
-  input: InitializeConfigAsyncInput<TAccountAdmin, TAccountConfig, TAccountSystemProgram>,
+  input: InitializeConfigAsyncInput<TAccountAdmin, TAccountConfig, TAccountProgramData, TAccountSystemProgram>,
   config?: { programAddress?: TProgramAddress | { readonly address: TProgramAddress } },
 ): Promise<
   InitializeConfigInstruction<
     TProgramAddress,
     ResolvedInstructionAccountMeta<TAccountAdmin, InstructionAccountInputAddress<TAccountAdmin>>,
     ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
+    ResolvedInstructionAccountMeta<TAccountProgramData, InstructionAccountInputAddress<TAccountProgramData>>,
     ResolvedInstructionAccountMeta<TAccountSystemProgram, InstructionAccountInputAddress<TAccountSystemProgram>>
   >
 > {
@@ -153,6 +164,7 @@ export async function getInitializeConfigInstructionAsync<
   const originalAccounts = {
     admin: { value: input.admin ?? null, isSigner: true, isWritable: true },
     config: { value: input.config ?? null, isSigner: false, isWritable: true },
+    programData: { value: input.programData ?? null, isSigner: false, isWritable: false },
     systemProgram: { value: input.systemProgram ?? null, isSigner: false, isWritable: false },
   }
   const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>
@@ -164,6 +176,20 @@ export async function getInitializeConfigInstructionAsync<
   if (!accounts.config.value) {
     accounts.config.value = await findConfigPda({ programAddress })
   }
+  if (!accounts.programData.value) {
+    accounts.programData.value = await getProgramDerivedAddress({
+      programAddress:
+        'BPFLoaderUpgradeab1e11111111111111111111111' as Address<'BPFLoaderUpgradeab1e11111111111111111111111'>,
+      seeds: [
+        getBytesEncoder().encode(
+          new Uint8Array([
+            240, 255, 21, 8, 36, 45, 17, 39, 93, 139, 118, 231, 80, 235, 82, 161, 150, 34, 132, 226, 118, 195, 231, 81,
+            180, 36, 51, 156, 86, 155, 150, 32,
+          ]),
+        ),
+      ],
+    })
+  }
   if (!accounts.systemProgram.value) {
     accounts.systemProgram.value = '11111111111111111111111111111111' as Address<'11111111111111111111111111111111'>
   }
@@ -172,6 +198,7 @@ export async function getInitializeConfigInstructionAsync<
     accounts: [
       getAccountMeta('admin', accounts.admin),
       getAccountMeta('config', accounts.config),
+      getAccountMeta('programData', accounts.programData),
       getAccountMeta('systemProgram', accounts.systemProgram),
     ],
     data: getInitializeConfigInstructionDataEncoder().encode(args as InitializeConfigInstructionDataArgs),
@@ -180,6 +207,7 @@ export async function getInitializeConfigInstructionAsync<
     TProgramAddress,
     ResolvedInstructionAccountMeta<TAccountAdmin, InstructionAccountInputAddress<TAccountAdmin>>,
     ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
+    ResolvedInstructionAccountMeta<TAccountProgramData, InstructionAccountInputAddress<TAccountProgramData>>,
     ResolvedInstructionAccountMeta<TAccountSystemProgram, InstructionAccountInputAddress<TAccountSystemProgram>>
   >)
 }
@@ -187,10 +215,16 @@ export async function getInitializeConfigInstructionAsync<
 export type InitializeConfigInput<
   TAccountAdmin extends InstructionSignerInput = InstructionSignerInput,
   TAccountConfig extends InstructionAccountInput = InstructionAccountInput,
+  TAccountProgramData extends InstructionAccountInput = InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput = InstructionAccountInput,
 > = {
   admin: TAccountAdmin
   config: TAccountConfig
+  /**
+   * Only the program's upgrade authority (the deployer) may set the admin and price signer,
+   * so nobody can front-run initialization after a deploy.
+   */
+  programData: TAccountProgramData
   systemProgram?: TAccountSystemProgram
   priceSigner: InitializeConfigInstructionDataArgs['priceSigner']
   maxPriceAgeSecs: InitializeConfigInstructionDataArgs['maxPriceAgeSecs']
@@ -200,15 +234,17 @@ export type InitializeConfigInput<
 export function getInitializeConfigInstruction<
   TAccountAdmin extends InstructionSignerInput,
   TAccountConfig extends InstructionAccountInput,
+  TAccountProgramData extends InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput,
   TProgramAddress extends Address = typeof GROUNDWORK_PROGRAM_ADDRESS,
 >(
-  input: InitializeConfigInput<TAccountAdmin, TAccountConfig, TAccountSystemProgram>,
+  input: InitializeConfigInput<TAccountAdmin, TAccountConfig, TAccountProgramData, TAccountSystemProgram>,
   config?: { programAddress?: TProgramAddress | { readonly address: TProgramAddress } },
 ): InitializeConfigInstruction<
   TProgramAddress,
   ResolvedInstructionAccountMeta<TAccountAdmin, InstructionAccountInputAddress<TAccountAdmin>>,
   ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
+  ResolvedInstructionAccountMeta<TAccountProgramData, InstructionAccountInputAddress<TAccountProgramData>>,
   ResolvedInstructionAccountMeta<TAccountSystemProgram, InstructionAccountInputAddress<TAccountSystemProgram>>
 > {
   // Program address.
@@ -222,6 +258,7 @@ export function getInitializeConfigInstruction<
   const originalAccounts = {
     admin: { value: input.admin ?? null, isSigner: true, isWritable: true },
     config: { value: input.config ?? null, isSigner: false, isWritable: true },
+    programData: { value: input.programData ?? null, isSigner: false, isWritable: false },
     systemProgram: { value: input.systemProgram ?? null, isSigner: false, isWritable: false },
   }
   const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>
@@ -238,6 +275,7 @@ export function getInitializeConfigInstruction<
     accounts: [
       getAccountMeta('admin', accounts.admin),
       getAccountMeta('config', accounts.config),
+      getAccountMeta('programData', accounts.programData),
       getAccountMeta('systemProgram', accounts.systemProgram),
     ],
     data: getInitializeConfigInstructionDataEncoder().encode(args as InitializeConfigInstructionDataArgs),
@@ -246,6 +284,7 @@ export function getInitializeConfigInstruction<
     TProgramAddress,
     ResolvedInstructionAccountMeta<TAccountAdmin, InstructionAccountInputAddress<TAccountAdmin>>,
     ResolvedInstructionAccountMeta<TAccountConfig, InstructionAccountInputAddress<TAccountConfig>>,
+    ResolvedInstructionAccountMeta<TAccountProgramData, InstructionAccountInputAddress<TAccountProgramData>>,
     ResolvedInstructionAccountMeta<TAccountSystemProgram, InstructionAccountInputAddress<TAccountSystemProgram>>
   >)
 }
@@ -258,7 +297,12 @@ export type ParsedInitializeConfigInstruction<
   accounts: {
     admin: TAccountMetas[0]
     config: TAccountMetas[1]
-    systemProgram: TAccountMetas[2]
+    /**
+     * Only the program's upgrade authority (the deployer) may set the admin and price signer,
+     * so nobody can front-run initialization after a deploy.
+     */
+    programData: TAccountMetas[2]
+    systemProgram: TAccountMetas[3]
   }
   data: InitializeConfigInstructionData
 }
@@ -266,10 +310,10 @@ export type ParsedInitializeConfigInstruction<
 export function parseInitializeConfigInstruction<TProgram extends string, TAccountMetas extends readonly AccountMeta[]>(
   instruction: Instruction<TProgram> & InstructionWithAccounts<TAccountMetas> & InstructionWithData<ReadonlyUint8Array>,
 ): ParsedInitializeConfigInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 3) {
+  if (instruction.accounts.length < 4) {
     throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
       actualAccountMetas: instruction.accounts.length,
-      expectedAccountMetas: 3,
+      expectedAccountMetas: 4,
     })
   }
   let accountIndex = 0
@@ -280,7 +324,12 @@ export function parseInitializeConfigInstruction<TProgram extends string, TAccou
   }
   return {
     programAddress: instruction.programAddress,
-    accounts: { admin: getNextAccount(), config: getNextAccount(), systemProgram: getNextAccount() },
+    accounts: {
+      admin: getNextAccount(),
+      config: getNextAccount(),
+      programData: getNextAccount(),
+      systemProgram: getNextAccount(),
+    },
     data: getInitializeConfigInstructionDataDecoder().decode(instruction.data),
   }
 }

@@ -342,6 +342,91 @@
           }
         },
         {
+          "name": "program_data",
+          "docs": [
+            "Only the program's upgrade authority (the deployer) may set the admin and price signer,",
+            "so nobody can front-run initialization after a deploy."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  240,
+                  255,
+                  21,
+                  8,
+                  36,
+                  45,
+                  17,
+                  39,
+                  93,
+                  139,
+                  118,
+                  231,
+                  80,
+                  235,
+                  82,
+                  161,
+                  150,
+                  34,
+                  132,
+                  226,
+                  118,
+                  195,
+                  231,
+                  81,
+                  180,
+                  36,
+                  51,
+                  156,
+                  86,
+                  155,
+                  150,
+                  32
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         }
@@ -997,6 +1082,11 @@
       "code": 6016,
       "name": "NothingToRefund",
       "msg": "Nothing to refund"
+    },
+    {
+      "code": 6017,
+      "name": "Unauthorized",
+      "msg": "Only the program's upgrade authority can do this"
     }
   ],
   "types": [
