@@ -1,17 +1,25 @@
-import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { LinearGradient } from 'expo-linear-gradient'
+import type { ComponentProps, ReactNode } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ATTRIBUTION } from '../lib/config'
+import { colors, gradients } from '../lib/theme'
 import { formatError } from '../utils/format-error'
+
+export type IconName = ComponentProps<typeof Ionicons>['name']
+export function Icon({ name, size = 18, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  return <Ionicons name={name} size={size} color={color} />
+}
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const insets = useSafeAreaInsets()
-  if (!scroll) return <View className="flex-1 bg-stone-50 dark:bg-stone-950">{children}</View>
+  if (!scroll) return <View className="flex-1 bg-[#070B16]">{children}</View>
   return (
     <ScrollView
-      className="flex-1 bg-stone-50 dark:bg-stone-950"
+      className="flex-1 bg-[#070B16]"
       contentContainerClassName="px-5 gap-4"
-      contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 40 }}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -19,77 +27,174 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   )
 }
 
-export function Card({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'good' | 'bad' | 'warn' }) {
-  const toneClass = {
-    plain: 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900',
-    good: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950',
-    bad: 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950',
-    warn: 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950',
-  }[tone]
-  return <View className={`rounded-2xl border p-4 gap-2 ${toneClass}`}>{children}</View>
+type Tone = 'plain' | 'good' | 'bad' | 'warn' | 'info'
+const toneCard: Record<Tone, string> = {
+  plain: 'border-slate-800 bg-slate-900',
+  good: 'border-emerald-500/40 bg-emerald-950/60',
+  bad: 'border-rose-500/40 bg-rose-950/50',
+  warn: 'border-amber-500/40 bg-amber-950/50',
+  info: 'border-sky-500/40 bg-sky-950/50',
+}
+
+export function Card({ children, tone = 'plain' }: { children: ReactNode; tone?: Tone }) {
+  return <View className={`rounded-3xl border p-5 gap-3 ${toneCard[tone]}`}>{children}</View>
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <Text className="text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">{children}</Text>
+  return <Text className="text-3xl font-extrabold text-white tracking-tight leading-9">{children}</Text>
 }
 export function H2({ children }: { children: ReactNode }) {
-  return <Text className="text-lg font-bold text-stone-900 dark:text-white">{children}</Text>
+  return <Text className="text-lg font-bold text-white">{children}</Text>
 }
 export function P({ children, muted }: { children: ReactNode; muted?: boolean }) {
+  return <Text className={muted ? 'text-sm text-slate-400 leading-5' : 'text-base text-slate-200 leading-6'}>{children}</Text>
+}
+
+/** A numbered step heading, e.g. "1  Your community token". */
+export function Step({ n, title, icon }: { n: number; title: string; icon?: IconName }) {
   return (
-    <Text className={muted ? 'text-sm text-stone-500 dark:text-stone-400' : 'text-base text-stone-800 dark:text-stone-200'}>
-      {children}
-    </Text>
+    <View className="flex-row items-center gap-3">
+      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
+        <Text className="text-white font-extrabold text-sm">{n}</Text>
+      </LinearGradient>
+      <Text className="text-lg font-bold text-white flex-1">{title}</Text>
+      {icon ? <Icon name={icon} size={20} color={colors.faint} /> : null}
+    </View>
   )
 }
 
+type Kind = 'primary' | 'secondary' | 'danger' | 'ghost'
 export function Button({
   label,
   onPress,
   busy,
   disabled,
   kind = 'primary',
+  icon,
 }: {
   label: string
   onPress: () => void
   busy?: boolean
   disabled?: boolean
-  kind?: 'primary' | 'secondary' | 'danger'
+  kind?: Kind
+  icon?: IconName
 }) {
-  const cls = {
-    primary: 'bg-emerald-700 active:bg-emerald-800',
-    secondary: 'bg-stone-200 dark:bg-stone-800 active:bg-stone-300',
-    danger: 'bg-red-600 active:bg-red-700',
-  }[kind]
-  const text = kind === 'secondary' ? 'text-stone-900 dark:text-white' : 'text-white'
   const off = busy || disabled
+  const inner = (
+    <View className="px-5 py-4 items-center flex-row justify-center gap-2">
+      {busy ? <ActivityIndicator color="white" /> : icon ? <Icon name={icon} size={18} /> : null}
+      <Text className="font-bold text-base text-white">{label}</Text>
+    </View>
+  )
+  if (kind === 'primary' || kind === 'danger') {
+    return (
+      <Pressable accessibilityRole="button" disabled={off} onPress={onPress} className={`rounded-2xl overflow-hidden active:opacity-80 ${off ? 'opacity-40' : ''}`}>
+        <LinearGradient colors={kind === 'primary' ? gradients.brand : gradients.danger} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+          {inner}
+        </LinearGradient>
+      </Pressable>
+    )
+  }
   return (
     <Pressable
       accessibilityRole="button"
       disabled={off}
       onPress={onPress}
-      className={`rounded-xl px-5 py-3.5 items-center flex-row justify-center gap-2 ${cls} ${off ? 'opacity-50' : ''}`}
+      className={`rounded-2xl ${kind === 'secondary' ? 'bg-slate-800 border border-slate-700' : 'border border-slate-700'} active:bg-slate-700 ${off ? 'opacity-40' : ''}`}
     >
-      {busy ? <ActivityIndicator color={kind === 'secondary' ? undefined : 'white'} /> : null}
-      <Text className={`font-bold text-base ${text}`}>{label}</Text>
+      {inner}
     </Pressable>
   )
 }
 
+/** Small rounded label, e.g. a status or the network name. */
+export function Pill({ label, tone = 'plain', icon }: { label: string; tone?: Tone; icon?: IconName }) {
+  const cls: Record<Tone, [string, string]> = {
+    plain: ['bg-slate-800', colors.muted],
+    good: ['bg-emerald-500/15', colors.green],
+    bad: ['bg-rose-500/15', colors.rose],
+    warn: ['bg-amber-500/15', colors.amber],
+    info: ['bg-sky-500/15', colors.sky],
+  }
+  const [bg, fg] = cls[tone]
+  return (
+    <View className={`flex-row items-center gap-1 self-start px-3 py-1 rounded-full ${bg}`}>
+      {icon ? <Icon name={icon} size={12} color={fg} /> : null}
+      <Text style={{ color: fg }} className="text-xs font-bold tracking-wide">
+        {label}
+      </Text>
+    </View>
+  )
+}
+
+/** A big number with a caption, for dashboards. */
+export function Stat({ label, value, color = colors.text }: { label: string; value: ReactNode; color?: string }) {
+  return (
+    <View className="flex-1 rounded-2xl bg-slate-800/60 border border-slate-800 p-3 gap-1">
+      <Text style={{ color }} className="text-xl font-extrabold">
+        {value}
+      </Text>
+      <Text className="text-xs text-slate-400">{label}</Text>
+    </View>
+  )
+}
+
+export function Field(props: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  numeric?: boolean
+  multiline?: boolean
+  mono?: boolean
+}) {
+  return (
+    <View className="gap-1.5">
+      <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">{props.label}</Text>
+      <TextInput
+        value={props.value}
+        onChangeText={props.onChange}
+        placeholder={props.placeholder}
+        placeholderTextColor={colors.faint}
+        keyboardType={props.numeric ? 'decimal-pad' : 'default'}
+        autoCapitalize={props.mono ? 'none' : 'sentences'}
+        autoCorrect={!props.mono}
+        multiline={props.multiline}
+        className={`rounded-2xl bg-slate-950 border border-slate-700 px-4 py-3.5 text-white text-base ${props.multiline ? 'min-h-24' : ''}`}
+        style={props.multiline ? { textAlignVertical: 'top' } : undefined}
+      />
+    </View>
+  )
+}
+
 export function Attribution() {
-  return <Text className="text-xs text-stone-400 text-center">{ATTRIBUTION}</Text>
+  return (
+    <View className="flex-row items-center justify-center gap-1">
+      <Icon name="pulse" size={12} color={colors.faint} />
+      <Text className="text-xs text-slate-500 text-center">{ATTRIBUTION}</Text>
+    </View>
+  )
 }
 
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
-  return <Text className="text-red-600 dark:text-red-400 text-sm">{formatError(error)}</Text>
+  return (
+    <View className="flex-row gap-2 rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3">
+      <Icon name="alert-circle" size={18} color={colors.rose} />
+      <Text className="text-rose-300 text-sm flex-1">{formatError(error)}</Text>
+    </View>
+  )
 }
 
 export function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <View className="flex-row justify-between gap-3">
-      <Text className="text-stone-500 dark:text-stone-400 text-sm">{label}</Text>
-      <Text className="text-stone-900 dark:text-white text-sm font-semibold text-right flex-shrink">{value}</Text>
+    <View className="flex-row justify-between gap-3 py-0.5">
+      <Text className="text-slate-400 text-sm">{label}</Text>
+      <Text className="text-white text-sm font-semibold text-right flex-shrink">{value}</Text>
     </View>
   )
+}
+
+export function Divider() {
+  return <View className="h-px bg-slate-800 my-1" />
 }
