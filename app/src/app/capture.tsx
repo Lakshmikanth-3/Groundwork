@@ -86,9 +86,9 @@ export default function Capture() {
   if (!permission) return <View className="flex-1 bg-black" />
   if (!permission.granted) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 p-8 bg-stone-950">
+      <View className="flex-1 items-center justify-center gap-4 p-8 bg-[#070B16]">
         <P>Groundwork needs the camera to take the proof photo. Gallery photos are not accepted.</P>
-        <Button label="Allow camera" onPress={() => void requestPermission()} />
+        <Button label="Allow camera" icon="camera" onPress={() => void requestPermission()} />
       </View>
     )
   }
@@ -101,22 +101,22 @@ export default function Capture() {
         <CameraView ref={camera} style={{ flex: 1 }} facing="back" />
       )}
       <View className="absolute left-0 right-0 items-center" style={{ top: insets.top + 12 }}>
-        <View className="bg-black/70 rounded-2xl px-5 py-3 items-center">
+        <View className="bg-black/70 rounded-3xl px-6 py-3 items-center border border-emerald-400/40">
           <Text className="text-white/70 text-xs">ONE-TIME CODE</Text>
           <Text className="text-white text-4xl font-extrabold tracking-[8px]">{code.data?.code ?? '······'}</Text>
           <Text className="text-white/70 text-xs">{new Date().toLocaleString()}</Text>
         </View>
       </View>
       <View className="absolute left-0 right-0 bottom-0 p-5 gap-3 bg-black/60" style={{ paddingBottom: insets.bottom + 16 }}>
-        {shot?.mocked ? <Text className="text-amber-400">⚠ Android reports a mock location; this proof will be refused.</Text> : null}
+        {shot?.mocked ? <Text className="text-amber-400">Android reports a mock location; this proof will be refused.</Text> : null}
         <ErrorText error={code.error ?? take.error ?? submit.error} />
         {shot ? (
           <>
-            <Button label="Submit proof and sign claim" busy={submit.isPending} onPress={() => submit.mutate()} />
-            <Button label="Retake" kind="secondary" disabled={submit.isPending} onPress={() => setShot(null)} />
+            <Button label="Submit proof and sign claim" icon="cloud-upload" busy={submit.isPending} onPress={() => submit.mutate()} />
+            <Button label="Retake" icon="refresh" kind="secondary" disabled={submit.isPending} onPress={() => setShot(null)} />
           </>
         ) : (
-          <Button label="Take photo" busy={take.isPending} disabled={!code.data} onPress={() => take.mutate()} />
+          <Button label="Take photo" icon="camera" busy={take.isPending} disabled={!code.data} onPress={() => take.mutate()} />
         )}
       </View>
     </View>

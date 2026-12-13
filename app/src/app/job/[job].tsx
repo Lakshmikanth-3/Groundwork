@@ -17,7 +17,10 @@ import {
   getSettleInstructionAsync,
 } from '@project/anchor'
 import { HealthCard } from '../../components/health-card'
-import { Attribution, Button, Card, ErrorText, H1, H2, P, Row, Screen } from '../../components/ui'
+import { LinearGradient } from 'expo-linear-gradient'
+import { Attribution, Button, Card, ErrorText, H2, Icon, P, Pill, Row, Screen } from '../../components/ui'
+import { NETWORK_LABEL } from '../../lib/config'
+import { colors, gradients } from '../../lib/theme'
 import { useNetwork } from '../../features/network/use-network'
 import { api, ApiError, type Proof } from '../../lib/api'
 import { fmtTokens, fmtUsd, fromBaseUnits, getMintInfo, priceNoteInstruction } from '../../lib/chain'
@@ -64,7 +67,7 @@ export default function JobScreen() {
   if (!j) {
     return (
       <Screen>
-        <P muted>{onchain.isLoading ? 'Loading job…' : 'Job not found on devnet.'}</P>
+        <P muted>{onchain.isLoading ? 'Loading job…' : `Job not found on ${NETWORK_LABEL}.`}</P>
         <ErrorText error={onchain.error} />
       </Screen>
     )
@@ -79,14 +82,23 @@ export default function JobScreen() {
 
   return (
     <Screen>
-      <View className="gap-1">
-        <H1>{meta.data?.title ?? 'Job'}</H1>
-        <Text className="text-3xl font-extrabold text-emerald-700">{fmtUsd(usd)}</Text>
-        <P muted>
-          paid in {sym} · {j.slotsTotal - j.slotsTaken} of {j.slotsTotal} slots left · {expired ? 'ended' : 'due'}{' '}
-          {deadline.toLocaleString()}
-        </P>
-      </View>
+      <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 20, gap: 10 }}>
+        <View className="flex-row gap-2 flex-wrap">
+          <Pill label={expired ? 'ENDED' : 'OPEN'} tone={expired ? 'bad' : 'good'} icon={expired ? 'time' : 'radio-button-on'} />
+          <Pill label={`${j.slotsTotal - j.slotsTaken} OF ${j.slotsTotal} SLOTS LEFT`} tone="info" icon="people" />
+        </View>
+        <Text className="text-white text-2xl font-extrabold leading-8">{meta.data?.title ?? 'Job'}</Text>
+        <View className="flex-row items-end gap-2">
+          <Text className="text-white text-4xl font-extrabold">{fmtUsd(usd)}</Text>
+          <Text className="text-emerald-200 font-bold mb-1.5">paid in {sym}</Text>
+        </View>
+        <View className="flex-row items-center gap-1.5">
+          <Icon name="calendar-outline" size={14} color="#A7F3D0" />
+          <Text className="text-emerald-100/80 text-sm">
+            {expired ? 'Ended' : 'Due'} {deadline.toLocaleString()}
+          </Text>
+        </View>
+      </LinearGradient>
       {meta.data?.description ? <P>{meta.data.description}</P> : null}
 
       <Card>
@@ -94,9 +106,7 @@ export default function JobScreen() {
         <Row label="Paid out" value={`${j.slotsPaid} of ${j.slotsTotal}`} />
         <Row label="Proof required" value="In-app photo + one-time code + GPS" />
         {meta.data ? <Row label="Radius" value={`${meta.data.radiusM} m`} /> : null}
-        <Text className="text-blue-600 underline text-sm" onPress={() => void openURL(getExplorerUrl(`address/${job}`))}>
-          View escrow on Solana Explorer
-        </Text>
+        <Button label="View escrow on Solana Explorer" kind="ghost" icon="open-outline" onPress={() => void openURL(getExplorerUrl(`address/${job}`))} />
       </Card>
 
       {health.data ? <HealthCard health={health.data} /> : null}
@@ -111,14 +121,14 @@ export default function JobScreen() {
               <P>{STATUS[c.status]}</P>
               {c.status === ClaimStatus.Accepted ? (
                 <Button
-                  label="Take proof photo"
+                  label="Take proof photo" icon="camera"
                   disabled={expired}
                   onPress={() => router.push({ pathname: '/capture', params: { job, claim: claim.data!.address } })}
                 />
               ) : null}
               {c.status === ClaimStatus.Paid ? (
                 <>
-                  <Text className="text-2xl font-extrabold text-emerald-700">
+                  <Text className="text-2xl font-extrabold text-emerald-400">
                     +{fmtTokens(fromBaseUnits(c.paidTokens, j.decimals))} {sym}
                   </Text>
                   <P muted>
@@ -127,6 +137,7 @@ export default function JobScreen() {
                   </P>
                   <Button
                     label="Swap payout to USDC (Jupiter)"
+                    icon="swap-horizontal"
                     kind="secondary"
                     onPress={() =>
                       void openURL(`https://jup.ag/swap/${health.data?.referenceMint ?? j.mint}-EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`)
@@ -140,7 +151,7 @@ export default function JobScreen() {
             <>
               <P muted>Accepting locks one slot for you on-chain. One claim per wallet per job.</P>
               <Button
-                label="Accept job"
+                label="Accept job" icon="hand-right"
                 busy={accept.isPending}
                 disabled={!account || expired || j.slotsTaken >= j.slotsTotal || !health.data?.pass}
                 onPress={() => accept.mutate()}
@@ -249,21 +260,23 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
 
   return (
     <Card tone={proof.flags.length ? 'warn' : 'plain'}>
-      <Image source={{ uri: api.photoUrl(proof.photoUrl) }} className="w-full h-56 rounded-xl" resizeMode="cover" />
+      <Image source={{ uri: api.photoUrl(proof.photoUrl) }} className="w-full h-56 rounded-2xl" resizeMode="cover" />
       <Row label="Worker" value={`${proof.worker.slice(0, 4)}…${proof.worker.slice(-4)}`} />
       <Row label="Proof level" value={proof.proofLevel} />
       <Row label="Distance to pin" value={`${proof.distanceM} m`} />
       <Row label="Taken" value={new Date(proof.takenAt).toLocaleString()} />
       {proof.flags.map((f) => (
-        <Text key={f} className="text-amber-800 text-sm">
-          ⚠ {f}
-        </Text>
+        <View key={f} className="flex-row items-center gap-2">
+          <Icon name="warning" size={14} color={colors.amber} />
+          <Text className="text-amber-300 text-sm flex-1">{f}</Text>
+        </View>
       ))}
       <Row label="Status" value={status === undefined ? '…' : ClaimStatus[status]} />
       {status === ClaimStatus.Submitted || status === ClaimStatus.Approved ? (
         <View className="gap-2">
           <Button
             label={status === ClaimStatus.Approved ? 'Pay at live price' : 'Approve and pay at live price'}
+            icon="cash"
             busy={approveAndPay.isPending}
             onPress={() => approveAndPay.mutate(status === ClaimStatus.Approved)}
           />
@@ -277,9 +290,9 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
       ) : null}
       {paused ? (
         <Card tone="bad">
-          <Text className="font-bold text-red-700">Payout paused: the token no longer passes the health check</Text>
+          <Text className="font-bold text-rose-300">Payout paused: the token no longer passes the health check</Text>
           {(approveAndPay.error as ApiError).body?.failed?.map((c: { id: string; detail: string }) => (
-            <Text key={c.id} className="text-red-700 text-sm">
+            <Text key={c.id} className="text-rose-300 text-sm">
               • {c.detail}
             </Text>
           ))}

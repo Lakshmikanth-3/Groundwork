@@ -44,14 +44,14 @@ export function JobMap({
           <Marker key={m.id} id={m.id} lngLat={[m.lng, m.lat]} anchor="bottom">
             <Pressable onPress={() => onPressMarker?.(m.id)}>
               <View
-                className={`px-2 py-1 rounded-lg border-2 border-white ${
+                className={`px-2.5 py-1 rounded-full border-2 border-white ${
                   m.tone === 'me'
-                    ? 'bg-blue-600'
+                    ? 'bg-sky-500'
                     : m.tone === 'bad'
-                      ? 'bg-red-600'
+                      ? 'bg-rose-600'
                       : m.tone === 'warn'
                         ? 'bg-amber-500'
-                        : 'bg-emerald-700'
+                        : 'bg-emerald-500'
                 }`}
               >
                 <Text className="text-white font-bold text-xs">{m.label}</Text>
@@ -60,7 +60,7 @@ export function JobMap({
           </Marker>
         ))}
       </Map>
-      <Text className="absolute bottom-1 right-2 text-[10px] text-stone-600 bg-white/70 px-1">© OpenStreetMap contributors</Text>
+      <Text className="absolute bottom-1 right-2 text-[10px] text-slate-600 bg-white/70 px-1">© OpenStreetMap contributors</Text>
     </View>
   )
 }

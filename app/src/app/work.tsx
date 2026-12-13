@@ -85,7 +85,7 @@ export default function Work() {
   }, [open, chain.data, health.data, here])
 
   return (
-    <View className="flex-1 bg-stone-50 dark:bg-stone-950">
+    <View className="flex-1 bg-slate-950">
       <View className="h-[48%]">
         <JobMap
           markers={markers}
@@ -117,18 +117,18 @@ function JobRow({ job, chainJob, health }: { job: JobMeta; chainJob?: { usdPrice
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/job/[job]', params: { job: job.job } })}
-      className="rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-4 gap-1"
+      className="rounded-3xl bg-slate-900 border border-slate-800 p-4 gap-1.5 active:bg-slate-800"
     >
       <View className="flex-row justify-between">
-        <Text className="font-bold text-base text-stone-900 dark:text-white flex-1">{job.title}</Text>
-        <Text className="font-extrabold text-emerald-700 text-base">{fmtUsd(usd)}</Text>
+        <Text className="font-bold text-base text-white flex-1">{job.title}</Text>
+        <Text className="font-extrabold text-emerald-400 text-lg">{fmtUsd(usd)}</Text>
       </View>
-      <Text className="text-stone-500 text-sm">
+      <Text className="text-slate-500 text-sm">
         {job.distanceM !== undefined ? `${job.distanceM} m away · ` : ''}paid in {job.tokenSymbol} ·{' '}
         {chainJob ? `${chainJob.slotsTotal - chainJob.slotsTaken} of ${chainJob.slotsTotal} slots left` : '…'}
       </Text>
-      <Text className={`text-sm font-semibold ${health?.pass ? 'text-emerald-700' : health ? 'text-red-600' : 'text-stone-400'}`}>
-        {health?.pass ? '✅ Token passes CoinGecko checks' : health ? '⛔ Token no longer passes checks' : 'Checking token…'}
+      <Text className={`text-sm font-semibold ${health?.pass ? 'text-emerald-400' : health ? 'text-rose-400' : 'text-slate-400'}`}>
+        {health?.pass ? 'Token passes CoinGecko checks' : health ? 'Token no longer passes checks' : 'Checking token…'}
       </Text>
     </Pressable>
   )

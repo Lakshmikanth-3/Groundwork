@@ -2,17 +2,18 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import * as Location from 'expo-location'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { address } from '@solana/kit'
 import { findAssociatedTokenPda } from '@solana-program/token'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { ProofType, findJobPda, getCreateJobInstructionAsync } from '@project/anchor'
 import { HealthCard } from '../components/health-card'
 import { JobMap } from '../components/job-map'
-import { Attribution, Button, Card, ErrorText, H2, P, Row, Screen } from '../components/ui'
+import { Attribution, Button, Card, Divider, ErrorText, Field, Icon, P, Row, Screen, Step } from '../components/ui'
 import { api } from '../lib/api'
 import { fmtTokens, fmtUsd, geoCommit, getMintInfo, toBaseUnits } from '../lib/chain'
-import { DEMO_MINT } from '../lib/config'
+import { TEST_MINT } from '../lib/config'
+import { colors } from '../lib/theme'
 import { useSendInstructions } from '../lib/use-send-instructions'
 
 const DEADLINES = [
@@ -25,7 +26,7 @@ const DEADLINES = [
 export default function Post() {
   const { account, client } = useMobileWallet()
   const send = useSendInstructions()
-  const [mint, setMint] = useState(DEMO_MINT ?? '')
+  const [mint, setMint] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [usd, setUsd] = useState('15')
@@ -103,17 +104,20 @@ export default function Post() {
   return (
     <Screen>
       <Card>
-        <H2>1 · Your community token</H2>
-        <TextInput
-          value={mint}
-          onChangeText={setMint}
-          placeholder="Token mint address (devnet)"
-          autoCapitalize="none"
-          autoCorrect={false}
-          className="border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-3 text-stone-900 dark:text-white"
-          placeholderTextColor="#a8a29e"
-        />
-        {health.isFetching ? <P muted>Checking the token with CoinGecko…</P> : null}
+        <Step n={1} title="Your community token" icon="logo-bitcoin" />
+        <Field label="Token mint address" value={mint} onChange={setMint} placeholder="Paste your token's mint address" mono />
+        {TEST_MINT && mint !== TEST_MINT ? (
+          <Pressable onPress={() => setMint(TEST_MINT ?? "")} className="self-start flex-row items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5">
+            <Icon name="flask" size={13} color={colors.amber} />
+            <Text className="text-amber-300 text-xs font-bold">Use the devnet test token</Text>
+          </Pressable>
+        ) : null}
+        {health.isFetching ? (
+          <View className="flex-row items-center gap-2">
+            <Icon name="sync" size={14} color={colors.sky} />
+            <P muted>Checking the token with CoinGecko…</P>
+          </View>
+        ) : null}
         <ErrorText error={health.error} />
       </Card>
       {health.data ? <HealthCard health={health.data} /> : null}
@@ -121,9 +125,9 @@ export default function Post() {
       {health.data?.pass ? (
         <>
           <Card>
-            <H2>2 · The job</H2>
+            <Step n={2} title="The job" icon="clipboard-outline" />
             <Field label="Title" value={title} onChange={setTitle} placeholder="Put up 10 posters near the café" />
-            <Field label="What to do" value={description} onChange={setDescription} placeholder="Details, what the photo should show" multiline />
+            <Field label="What to do" value={description} onChange={setDescription} placeholder="Details, and what the photo should show" multiline />
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <Field label="Pay per worker (USD)" value={usd} onChange={setUsd} numeric />
@@ -132,87 +136,71 @@ export default function Post() {
                 <Field label="Workers" value={slots} onChange={setSlots} numeric />
               </View>
             </View>
-            <Text className="text-sm text-stone-500">Deadline</Text>
+            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">Deadline</Text>
             <View className="flex-row flex-wrap gap-2">
               {DEADLINES.map((d) => (
                 <Pressable
                   key={d.label}
                   onPress={() => setDeadline(d)}
-                  className={`px-3 py-2 rounded-full ${d === deadline ? 'bg-emerald-700' : 'bg-stone-200 dark:bg-stone-800'}`}
+                  className={`px-4 py-2 rounded-full border ${d === deadline ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-950 border-slate-700'}`}
                 >
-                  <Text className={d === deadline ? 'text-white font-semibold' : 'text-stone-800 dark:text-stone-200'}>{d.label}</Text>
+                  <Text className={d === deadline ? 'text-white font-bold' : 'text-slate-300 font-semibold'}>{d.label}</Text>
                 </Pressable>
               ))}
             </View>
           </Card>
 
           <Card>
-            <H2>3 · Where</H2>
-            <P muted>Long-press the map to move the pin. Proof photos must be taken within the radius.</P>
-            <View className="h-64 rounded-xl overflow-hidden">
+            <Step n={3} title="Where" icon="location-outline" />
+            <P muted>Long-press the map to move the pin. Proof photos must be taken inside the radius.</P>
+            <View className="h-64 rounded-2xl overflow-hidden border border-slate-800">
               <JobMap markers={markers} center={pin} onLongPress={(lat, lng) => setPin({ lat, lng })} />
             </View>
             <Field label="Radius (metres)" value={radius} onChange={setRadius} numeric />
           </Card>
 
           <Card tone={q && !q.withinCap ? 'bad' : quote.data?.concentration.warn ? 'warn' : 'plain'}>
-            <H2>4 · Cost preview</H2>
+            <Step n={4} title="Cost preview" icon="calculator-outline" />
             {quote.isFetching ? <P muted>Pricing with live CoinGecko data…</P> : null}
             <ErrorText error={quote.error} />
             {q ? (
               <>
-                <Text className="text-lg font-bold text-stone-900 dark:text-white">
-                  {fmtUsd(q.usd)} = {fmtTokens(q.tokensPerSlot)} {health.data.token.symbol} incl. {Math.round(q.buffer * 100)}%
-                  volatility buffer · sellable for {fmtUsd(q.sellableForUsd)}
-                </Text>
+                <View className="rounded-2xl bg-slate-950 border border-slate-800 p-4 gap-1">
+                  <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Each worker gets</Text>
+                  <Text className="text-white text-3xl font-extrabold">{fmtUsd(q.usd)}</Text>
+                  <Text className="text-emerald-400 font-semibold">
+                    = {fmtTokens(q.tokensPerSlot)} {health.data.token.symbol} · sellable for {fmtUsd(q.sellableForUsd)}
+                  </Text>
+                </View>
                 <Row label="Live price" value={fmtUsd(q.priceUsd, q.priceUsd < 0.01 ? 8 : 4)} />
+                <Row label="Volatility buffer" value={`${Math.round(q.buffer * 100)}%`} />
                 <Row label={`Escrow deposit (${slotsNum} × slot)`} value={`${fmtTokens(q.totalTokens)} ${health.data.token.symbol ?? ''}`} />
                 <Row label="Max safe payout (≈2% price impact)" value={fmtUsd(q.maxPayoutUsd)} />
-                {!q.withinCap ? <P>This pay is more than the pool can absorb. Lower it or split it across more workers.</P> : null}
+                {!q.withinCap ? <ErrorText error="This pay is more than the pool can absorb. Lower it or split it across more workers." /> : null}
                 {quote.data?.concentration.warn ? (
-                  <View>
-                    <Text className="font-bold text-amber-800 dark:text-amber-300">⚠ {quote.data.concentration.message}</Text>
+                  <View className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 gap-1">
+                    <View className="flex-row items-center gap-2">
+                      <Icon name="warning" size={16} color={colors.amber} />
+                      <Text className="font-bold text-amber-300 flex-1">{quote.data.concentration.message}</Text>
+                    </View>
                     {quote.data.concentration.reasons.map((r) => (
-                      <Text key={r} className="text-sm text-amber-800 dark:text-amber-300">
+                      <Text key={r} className="text-sm text-amber-200/80">
                         • {r}
                       </Text>
                     ))}
                   </View>
                 ) : null}
-                <P muted>Workers are paid tokens worth the dollar price at payout; anything left returns to you.</P>
+                <Divider />
+                <P muted>Workers are paid tokens worth the dollar price at payout time; anything left over returns to you.</P>
                 <Attribution />
               </>
             ) : null}
           </Card>
 
-          <Button label="Sign deposit and post" busy={post.isPending} disabled={!canPost} onPress={() => post.mutate()} />
+          <Button label="Sign deposit and post" icon="lock-closed" busy={post.isPending} disabled={!canPost} onPress={() => post.mutate()} />
           <ErrorText error={post.error} />
         </>
       ) : null}
     </Screen>
-  )
-}
-
-function Field(props: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  placeholder?: string
-  numeric?: boolean
-  multiline?: boolean
-}) {
-  return (
-    <View className="gap-1">
-      <Text className="text-sm text-stone-500">{props.label}</Text>
-      <TextInput
-        value={props.value}
-        onChangeText={props.onChange}
-        placeholder={props.placeholder}
-        placeholderTextColor="#a8a29e"
-        keyboardType={props.numeric ? 'decimal-pad' : 'default'}
-        multiline={props.multiline}
-        className="border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-3 text-stone-900 dark:text-white"
-      />
-    </View>
   )
 }
