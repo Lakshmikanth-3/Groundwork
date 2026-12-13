@@ -1,4 +1,4 @@
-// Devnet demo faucet: a little SOL for fees plus demo community tokens,
+// Devnet test-token faucet: a little SOL for fees plus a test community token,
 // so a judge can post and complete a job without any other setup.
 import {
   address,

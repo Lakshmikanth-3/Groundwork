@@ -74,7 +74,7 @@ app.get('/', (_req, res) =>
     programId: PROGRAM_ID,
     priceSigner: signer?.publicKey ?? null,
     coingecko: Boolean(env.COINGECKO_API_KEY),
-    demoMint: env.DEMO_MINT ?? null,
+    testMint: env.DEMO_MINT ?? null,
     attribution: ATTRIBUTION,
   }),
 )
@@ -253,13 +253,13 @@ app.get('/photos/:name', (req, res) => {
   res.sendFile(store.photoPath(req.params.name), { root: '.' }, (err) => err && res.status(404).end())
 })
 
-// Devnet demo funds, once per wallet.
+// Devnet test funds (SOL for fees + a test community token), once per wallet.
 app.post(
   '/api/faucet',
   wrap(async (req, res) => {
-    if (!faucet) throw fail(503, 'Demo faucet is not configured')
+    if (!faucet) throw fail(503, 'Test-token faucet is not configured')
     const wallet = requireAddress(req.body?.wallet, 'wallet')
-    if (db.faucet[wallet]) throw fail(429, 'Demo funds were already sent to this wallet')
+    if (db.faucet[wallet]) throw fail(429, 'Test tokens were already sent to this wallet')
     db.faucet[wallet] = Date.now()
     store.save()
     try {

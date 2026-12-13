@@ -26,8 +26,8 @@ services:
         value: HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ
       - key: DEMO_MINT
         value: EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY
-      # devnetMint=mainnetMint: set once the reference mainnet token is chosen
+      # devnet test mint priced from a mainnet token: devnetMint=mainnetMint
       - key: MINT_MAP
-        sync: false
+        value: EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
       - key: DATA_DIR
         value: ./data
