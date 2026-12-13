@@ -15,7 +15,8 @@
     },
     "extra": {
       "backendUrl": "http://10.0.2.2:8787",
-      "demoMint": "EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY"
+      "cluster": "devnet",
+      "testMint": "EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY"
     },
     "plugins": [
       ["expo-dev-client", { "showMenuAtLaunch": false, "skipOnboarding": true }],
