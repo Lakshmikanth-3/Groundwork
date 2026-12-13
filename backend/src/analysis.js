@@ -33,13 +33,15 @@ export function evaluateHealth(info, tokenData) {
     {
       id: 'honeypot',
       label: 'Can be sold (not a honeypot)',
-      pass: a.is_honeypot === false || a.is_honeypot === 'no',
+      // CoinGecko reports "unknown" for Solana tokens, so only a positive flag fails;
+      // the freeze-authority check covers the usual Solana "can't sell" trick.
+      pass: !(a.is_honeypot === true || a.is_honeypot === 'yes'),
       detail:
         a.is_honeypot === false || a.is_honeypot === 'no'
           ? 'CoinGecko reports it is not a honeypot'
           : a.is_honeypot === true || a.is_honeypot === 'yes'
             ? 'CoinGecko flags this token as a honeypot: buyers cannot sell'
-            : 'Honeypot status is unknown, so payouts may not be sellable',
+            : 'CoinGecko has no honeypot flag for this token; freeze authority is checked separately',
     },
     {
       id: 'mint_authority',

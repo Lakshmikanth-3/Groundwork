@@ -38,10 +38,10 @@ test('honeypot, live authorities, thin liquidity and concentration each fail wit
   assert.deepEqual(failed(evaluateHealth(whale, pools)), ['concentration'])
 })
 
-test('unknown data counts as a fail', () => {
+test('unknown data counts as a fail, except an unknown honeypot flag', () => {
   const r = evaluateHealth(withAttrs({ is_honeypot: 'unknown', developer_holding_percentage: undefined }), pools)
   assert.equal(r.pass, false)
-  assert.deepEqual(failed(r), ['honeypot', 'developer'])
+  assert.deepEqual(failed(r), ['developer'])
   assert.equal(evaluateHealth({}, {}).pass, false)
 })
 
