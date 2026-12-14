@@ -4,7 +4,11 @@ const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string | und
 
 // Public URL of the Groundwork backend (CoinGecko proxy + price-note signer).
 // Not a secret: the CoinGecko key stays on the server.
-export const BACKEND_URL: string = extra.backendUrl ?? 'http://10.0.2.2:8787'
+// In development the backend usually runs on the same computer as the Expo server,
+// so a phone on Wi-Fi reaches it at that address instead of the emulator-only 10.0.2.2.
+const configured = extra.backendUrl ?? 'http://10.0.2.2:8787'
+const devHost = __DEV__ ? Constants.expoConfig?.hostUri?.split(':')[0] : undefined
+export const BACKEND_URL: string = devHost && configured.includes('10.0.2.2') ? `http://${devHost}:8787` : configured
 
 // Which Solana cluster the escrow program lives on, set in app.json `extra.cluster`.
 export const CLUSTER: 'mainnet' | 'devnet' = extra.cluster === 'mainnet' ? 'mainnet' : 'devnet'
