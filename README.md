@@ -1,70 +1,303 @@
-<img src="app/public/logo.png" alt="Groundwork logo" width="72">
+<p align="center">
+  <img src="app/public/logo.png" alt="Groundwork logo" width="110">
+</p>
 
-# Groundwork
+<h1 align="center">Groundwork</h1>
 
-**Groundwork turns any community token into paid real-world work.** Communities drop dollar-priced jobs on a map: hang posters, staff a meetup table, clean a park. Workers prove the work with a location-tagged photo taken in the app, and get paid from a Solana escrow in the community's own token at the live price. Before a token can fund any job, CoinGecko onchain data has to show it is real: no honeypot, safe mint and freeze authority, sellable liquidity and acceptable holder concentration. *Data by CoinGecko API.*
+<p align="center"><b>Real work. Paid in your community's token.</b></p>
 
-Built for the Long Tail hackathon (CoinGecko API × Superteam × Solana Mobile), **Seeker Mobile Apps** track.
+<p align="center">
+  Solana Mobile (Seeker) &nbsp;·&nbsp; Anchor escrow on devnet &nbsp;·&nbsp; Data by CoinGecko API
+</p>
 
-> **Status:** the program is deployed on devnet and its tests pass there. The Android app and the backend are complete in code. The APK release and demo video are not published yet; links will be added here when they are.
+<p align="center">
+  <img src="docs/screenshots/home.png" width="250" alt="Home screen">
+  <img src="docs/screenshots/token-gate.png" width="250" alt="USDC blocked by the token gate">
+  <img src="docs/screenshots/cost-preview.png" width="250" alt="Cost preview with a live price">
+</p>
 
-## Screenshots
+---
 
-| Home | Token gate | Cost preview |
-|---|---|---|
-| <img src="docs/screenshots/home.png" width="240" alt="Home screen"> | <img src="docs/screenshots/token-gate.png" width="240" alt="USDC blocked by the token gate"> | <img src="docs/screenshots/cost-preview.png" width="240" alt="Cost preview with live price"> |
+## Contents
 
-## APK and demo
+- [The idea](#the-idea)
+- [The problem](#the-problem)
+- [How it works](#how-it-works)
+- [Sequence diagram](#sequence-diagram)
+- [App flow](#app-flow)
+- [How to use the app](#how-to-use-the-app)
+- [The token gate](#the-token-gate)
+- [Money flow](#money-flow)
+- [CoinGecko API](#how-coingecko-api-is-used)
+- [Solana Mobile](#how-solana-mobile-is-used)
+- [Solana program](#how-solana-is-used)
+- [Run it yourself](#run-it-yourself)
+- [Trust model and limits](#trust-model-and-limits)
 
-- APK: *not released yet* (GitHub Releases)
-- Demo video: *not recorded yet*
+## The idea
 
-## Try it in 60 seconds (once the APK is released)
+Groundwork turns a community token into paid real-world work.
 
-1. Install a Mobile Wallet Adapter wallet on Android. For testing, use the Solana Mobile **Fake Wallet** (mock MWA wallet) on an emulator or device.
-2. Install the Groundwork APK and open it.
-3. Tap **Connect wallet** and approve in the wallet.
-4. Tap **Get test tokens**: the backend sends 0.05 devnet SOL and 100,000 demo community tokens (once per wallet).
-5. Open the **Post** tab: tap **Use the devnet test token**, then go through Token, Job, Place and Review and sign the deposit.
-6. With a second wallet (or device): open the **Work** tab → open the job → **Accept** → **Take proof photo** → **Submit proof and sign claim**.
-7. Back as the poster: **My jobs** → the job → **Approve and pay at live price**. The worker sees the tokens arrive, worth the dollar price at that moment.
+A community posts a job on a map: hang posters, staff a meetup table, clean a park, photograph a venue. The pay is set in **dollars** and locked on Solana in the **community's own token**. Someone nearby does the job, proves it with a photo taken inside the app, and is paid tokens worth that dollar amount at the live price.
 
-## Groundwork vs Echo Protocol vs Pump.fun GO
+Before a token can pay for anything, it has to pass a safety check built on CoinGecko onchain data. A worker should never be paid in a token that cannot be sold.
+
+```
+      ┌──────────────┐        $15 job         ┌──────────────┐
+      │   COMMUNITY  │ ─────────────────────▶ │    WORKER    │
+      │  has tokens, │                        │  has a phone │
+      │  needs help  │ ◀───────────────────── │  and is near │
+      └──────┬───────┘      photo proof       └──────▲───────┘
+             │                                       │
+             │ deposit                  tokens worth │ $15
+             ▼                                       │
+      ┌──────────────────────────────────────────────┴───────┐
+      │                   SOLANA ESCROW                       │
+      │     only accepts tokens that pass the safety gate     │
+      └───────────────────────────────────────────────────────┘
+```
+
+## The problem
+
+- Many community tokens have treasuries and holders, but little use beyond trading.
+- Communities still need hands on the ground.
+- Paying strangers in a small token is risky: it may be freezable, mintable or too thin to sell.
 
 | | Groundwork | Echo Protocol | Pump.fun GO |
 |---|---|---|---|
 | Pays for | Doing a job | Visiting a location | Bounties |
 | Paid in | The community's own token | Rewards | SOL |
 | Who approves | The poster, or a timeout with no dispute | — | Pump.fun's team |
-| Checks the paying token | Yes, with CoinGecko onchain data, before posting and again at payout | No | No |
-| Dollar-priced | Yes: re-priced at payout, surplus returns to the poster | — | — |
+| Checks the paying token | Yes, before posting and again at payout | No | No |
+| Dollar-priced | Yes, with surplus returned to the poster | — | — |
+
+## How it works
+
+```
+  1. CHECK          2. POST            3. DO               4. PAY
+ ┌─────────┐      ┌─────────┐       ┌─────────┐        ┌─────────┐
+ │  token  │      │  $ pay  │       │ accept  │        │ approve │
+ │  safe?  │ ───▶ │  + pin  │ ────▶ │ + photo │ ─────▶ │ + price │
+ │         │      │ + lock  │       │ + sign  │        │ + send  │
+ └─────────┘      └─────────┘       └─────────┘        └─────────┘
+  CoinGecko        escrow on         GPS, code,         live price,
+  data             Solana            photo hash         signed note
+```
+
+```
+ ┌────────────────────────────────────────────────────────────────────┐
+ │                       ANDROID APP (Expo)                           │
+ │   Mobile Wallet Adapter  ·  camera  ·  GPS  ·  MapLibre map        │
+ └───────────────┬──────────────────────────────────┬─────────────────┘
+                 │ HTTPS                            │ signed transactions
+                 ▼                                  ▼
+ ┌───────────────────────────────┐    ┌───────────────────────────────┐
+ │           BACKEND             │    │     SOLANA DEVNET PROGRAM     │
+ │  holds the CoinGecko key      │    │  jobs, claims, escrow vaults  │
+ │  runs the token gate          │    │  checks the signed price note │
+ │  signs price notes            │    │  pays the worker              │
+ │  stores titles, pins, photos  │    │  returns the surplus          │
+ └───────────────┬───────────────┘    └───────────────────────────────┘
+                 ▼
+          ┌─────────────┐
+          │ CoinGecko   │
+          │ onchain API │
+          └─────────────┘
+```
+
+## Sequence diagram
+
+```mermaid
+sequenceDiagram
+    actor P as Poster
+    participant A as App
+    participant B as Backend
+    participant C as CoinGecko
+    participant S as Solana program
+    actor W as Worker
+
+    P->>A: Choose token, pay, place
+    A->>B: Check token and quote
+    B->>C: Token info, pools, price, candles
+    C-->>B: Onchain data
+    B-->>A: Pass or fail, cost preview
+    P->>S: create_job (deposit to escrow)
+
+    W->>S: accept_slot
+    W->>A: Take photo in the app
+    A->>B: Photo, code, location
+    B-->>A: Proof accepted, photo hash
+    W->>S: submit_claim (photo hash)
+
+    P->>A: Review proof
+    A->>B: Request price note
+    B->>C: Re-check token, live price
+    B-->>A: Signed price note
+    P->>S: approve + price note + settle
+    S-->>W: Tokens worth the dollar price
+    S-->>P: Surplus
+```
+
+## App flow
+
+```
+ ┌──────────┬──────────┬──────────┬──────────┬──────────┐
+ │   Home   │   Work   │   Post   │ My jobs  │  Check   │   bottom tabs
+ └────┬─────┴────┬─────┴────┬─────┴────┬─────┴────┬─────┘
+      │          │          │          │          │
+  wallet      map of     4 steps    your jobs   any token:
+  earnings    open jobs     │       and totals  pass / fail
+  history        │          │          │
+      │          ▼          ▼          ▼
+      └──────▶ ┌──────────────────────────┐
+               │        Job screen        │
+               └──────┬───────────┬───────┘
+                      │ worker    │ poster
+                      ▼           ▼
+                 proof camera   review, pay, dispute, refund
+```
+
+### Posting a job
+
+```
+  Token            Job               Place             Review
+ ┌───────────┐    ┌───────────┐     ┌───────────┐     ┌───────────────┐
+ │ mint addr │    │ title     │     │ map pin   │     │ $15 = N tokens│
+ │ 7 checks  │ ─▶ │ details   │ ──▶ │ radius    │ ──▶ │ sellable for  │
+ │ pass?     │    │ pay, slots│     │           │     │ buffer, cap   │
+ └───────────┘    │ deadline  │     └───────────┘     │ Sign and post │
+                  └───────────┘                       └───────────────┘
+```
+
+### Doing a job
+
+```
+  Work tab          Job screen         Camera                Done
+ ┌───────────┐     ┌───────────┐      ┌────────────────┐    ┌──────────┐
+ │  ● $15    │     │ $15 BONK  │      │  CODE  481 207 │    │  + 8.3M  │
+ │     ● $8  │ ──▶ │ Accept    │ ───▶ │  [ viewfinder ]│ ─▶ │  tokens  │
+ │  ◉ you    │     │ Take photo│      │  Submit proof  │    │  = $15   │
+ └───────────┘     └───────────┘      └────────────────┘    └──────────┘
+```
+
+### Life of a claim
+
+```
+                  accept_slot            submit_claim
+     (open slot) ───────────▶ ACCEPTED ───────────────▶ SUBMITTED
+                                                        │   │   │
+                                   approve ─────────────┘   │   └── dispute
+                                      or release after      │          │
+                                      the window            │          ▼
+                                          ▼                 │       DISPUTED
+                                       APPROVED ◀───────────┘
+                                          │ settle
+                                          ▼
+                                         PAID
+```
+
+## How to use the app
+
+### Before you start
+
+1. An Android phone or emulator.
+2. A wallet that supports Mobile Wallet Adapter, set to **devnet**. For testing, Solana Mobile's Fake Wallet works.
+3. Groundwork installed, pointing at a running backend.
+
+### First run
+
+1. Open the app and tap **Connect wallet** on Home. Approve in your wallet.
+2. Tap **Get test tokens**. You receive devnet SOL for fees and a test community token, once per wallet.
+
+### As a poster
+
+1. Open **Post**.
+2. **Token:** paste a mint address, or tap **Use the devnet test token**. Wait for the safety check.
+3. **Job:** enter a title, what the photo should show, pay per worker, number of workers and a deadline.
+4. **Place:** long-press the map to set the pin, then set the radius.
+5. **Review:** check the token amount, what it is sellable for, the buffer and the safe payout limit.
+6. Tap **Sign and post**. Your wallet signs the escrow deposit.
+
+### As a worker
+
+1. Open **Work** and allow location. Pins show open jobs and their pay.
+2. Tap a job, read it, and check the token's safety card.
+3. Tap **Accept job** to lock a slot.
+4. Go to the place and tap **Take proof photo**. A one-time code appears on the camera screen.
+5. Tap **Take photo**, then **Submit proof and sign claim**.
+6. Watch **Home** for the status: To do, In review, Approved, Paid.
+
+### Reviewing and paying
+
+1. Open **My jobs** and tap a job marked **To review**.
+2. Look at the photo, distance to the pin, time and any warnings.
+3. Tap **Approve and pay at live price**, or **Dispute**.
+4. If the token fails the check at this point, the app shows **Payout paused** with the reasons.
+5. After the deadline, tap **Refund unclaimed** to take back unused tokens.
+
+### Checking any token
+
+Open **Check**, paste a mint or tap BONK, WIF, JUP or USDC. USDC is blocked because its issuer can still mint and freeze.
+
+## The token gate
+
+```
+   mint address
+        │
+        ▼
+ ┌──────────────────────────────────────────┐
+ │ [ ] not flagged as a honeypot            │
+ │ [ ] mint authority revoked               │
+ │ [ ] freeze authority revoked             │     all pass ──▶  CAN FUND JOBS
+ │ [ ] pool liquidity  >= $20,000           │ ─┤
+ │ [ ] top 10 holders  <= 70%               │     any fail ──▶  BLOCKED
+ │ [ ] developer holds <= 25%               │
+ │ [ ] GeckoTerminal score >= 40            │
+ └──────────────────────────────────────────┘
+```
+
+Unknown data counts as a fail. The one exception is the honeypot flag: CoinGecko reports `unknown` for Solana tokens, so only a positive flag fails, and the freeze-authority check covers the usual way a Solana token is made unsellable.
+
+The token is checked again before every payout.
+
+## Money flow
+
+```
+ POSTING                                  PAYING (price fell 4%)
+
+ poster wallet                            escrow vault: 1,620 tokens
+      │  1,620 tokens                          │
+      │  ($15 + 8% buffer                      ├──▶ worker  1,562.5 tokens  = $15
+      ▼   at $0.01)                            │
+ escrow vault                                  └──▶ poster     57.5 tokens  surplus
+```
+
+If the price falls so far that $15 needs more than the escrowed slot, the program refuses the payout (`PayoutAboveCap`).
 
 ## How CoinGecko API is used
 
-All calls go through our backend ([backend/src/coingecko.js](backend/src/coingecko.js)), which holds the key. Responses are cached for 60 seconds. Every screen that shows this data carries **"Data by CoinGecko API"**.
+All calls go through the backend ([backend/src/coingecko.js](backend/src/coingecko.js)), which holds the key. Responses are cached for 60 seconds. Every screen showing this data carries **"Data by CoinGecko API"**.
 
-| Use in Groundwork | Endpoint | Code |
+| Use | Endpoint | Code |
 |---|---|---|
-| Token health gate: `gt_score` and its breakdown, `mint_authority`, `freeze_authority`, `is_honeypot`, holder count and distribution, developer holding % | `GET /onchain/networks/solana/tokens/{address}/info` | [analysis.js `evaluateHealth`](backend/src/analysis.js) |
-| Pool liquidity for the gate, "sellable for" value and the ~2% price-impact payout cap | `GET /onchain/networks/solana/tokens/{address}?include=top_pools` | [analysis.js `topPools`, `sellValueUsd`, `maxPayoutUsd`](backend/src/analysis.js) |
-| Volatility buffer (≈2σ of the 24h move from hourly candles, clamped to 3–30%) | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` | [analysis.js `volatilityBuffer`](backend/src/analysis.js) |
-| Live price for the dollar → token conversion and for the signed settlement price | `GET /onchain/simple/networks/solana/token_price/{address}` | [server.js `/api/token/:mint/quote`, `/api/price-note`](backend/src/server.js) |
-| Treasury concentration warning ("your payouts may move the price") | `GET /onchain/networks/solana/tokens/{address}/top_holders` (Analyst plan) | [analysis.js `concentrationWarning`](backend/src/analysis.js) |
-
-Gate rules: every check must pass, and **unknown data counts as a fail**. The checks are: not a honeypot, mint and freeze authority revoked, at least $20,000 pool liquidity, top 10 holders own at most 70%, developer holds at most 25%, and a GeckoTerminal score of at least 40. The token is checked again before every payout. If it has turned into a honeypot, gained a freeze authority or dropped below the score, the backend refuses to sign a price note, and the app shows **"Payout paused"** with the reasons.
+| Health gate: `gt_score`, authorities, honeypot, holders, developer share | `GET /onchain/networks/solana/tokens/{address}/info` | [`evaluateHealth`](backend/src/analysis.js) |
+| Liquidity, "sellable for", ~2% price-impact payout cap | `GET /onchain/networks/solana/tokens/{address}?include=top_pools` | [`topPools`, `sellValueUsd`, `maxPayoutUsd`](backend/src/analysis.js) |
+| Volatility buffer (about 2σ of the 24h move, 3–30%) | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` | [`volatilityBuffer`](backend/src/analysis.js) |
+| Live price for quotes and settlement | `GET /onchain/simple/networks/solana/token_price/{address}` | [server.js](backend/src/server.js) |
+| Treasury concentration warning | `GET /onchain/networks/solana/tokens/{address}/top_holders` | [`concentrationWarning`](backend/src/analysis.js) |
 
 ## How Solana Mobile is used
 
-- **Built from the official template** `npx solana-mobile@latest create` (`expo-kit-anchor`). The first commit is the unmodified template.
-- **Mobile Wallet Adapter** for every signature: connect, escrow deposit (`create_job`), `accept_slot`, `submit_claim`, and approve-and-pay. On Seeker, these signatures come from the Seed Vault through the wallet ([use-send-instructions.ts](app/src/lib/use-send-instructions.ts)).
-- **Approve and pay in one signature:** `[approve, Ed25519 price note, settle]` in a single transaction.
-- **Camera:** in-app only, no gallery picker; gallery permissions are blocked in `app.json`.
-- **GPS:** proof photos are location-tagged, and Android's mock-location flag is reported.
-- **Native map:** MapLibre with OpenStreetMap tiles, so no API key is needed.
-- **Earnings and history** on Home are read from the program's claim accounts, not from the backend.
-- **Nearby-job alerts:** local notifications while the app is open.
+- Built from the official template (`npx solana-mobile@latest create`, `expo-kit-anchor`).
+- **Mobile Wallet Adapter** signs connect, deposit, accept, claim and approve-and-pay ([use-send-instructions.ts](app/src/lib/use-send-instructions.ts)).
+- **One signature to approve and pay:** `[approve, Ed25519 price note, settle]`.
+- **In-app camera only**, no gallery.
+- **GPS** tagging, with Android's mock-location flag reported.
+- **Native map** with MapLibre and OpenStreetMap tiles.
+- **Earnings and history** read from the program's claim accounts.
+- **Nearby-job alerts** while the app is open.
 
-Not done yet: Seeker Genesis Token detection in the app (see Trust model), SKR tips, a home-screen widget, background push and dApp Store listing material.
+Not built yet: Seeker Genesis Token detection in the app, SKR tips, home-screen widget, background push, dApp Store listing.
 
 ## How Solana is used
 
@@ -72,62 +305,75 @@ Program **`HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ`** on devnet: [explorer]
 
 | Instruction | What it does |
 |---|---|
-| `initialize_config` / `update_config` | Price-signer key, maximum price-note age, dispute window |
-| `create_job` | Job PDA (poster, mint, dollar price, tokens per slot, geohash commitment, deadline, slots, proof type) and an escrow vault owned by the PDA; deposits `tokens_per_slot × slots` |
-| `accept_slot` | Claim PDA seeded by `(job, identity)` locks a slot. Identity is the worker's Seeker Genesis Token mint when one is passed (the program checks the worker holds it and that Solana Mobile minted it), otherwise the wallet. |
-| `submit_claim` | Records the proof photo's SHA-256 and timestamp |
+| `initialize_config` / `update_config` | Price-signer key, price-note age limit, dispute window |
+| `create_job` | Creates the job and its escrow vault; deposits `tokens_per_slot × slots` |
+| `accept_slot` | Locks a slot. One claim per `(job, identity)` |
+| `submit_claim` | Records the photo's SHA-256 and time |
 | `approve` / `dispute` | Poster review |
-| `release_after_timeout` | Anyone can release an unanswered claim once the dispute window passes |
-| `settle` | Reads the backend-signed price note `(job, mint, price, timestamp)` from the Ed25519 precompile instruction just before it. Checks the signer, job, mint and freshness. Pays the worker tokens worth the dollar price at that price, refuses if that needs more than the escrowed slot (the cap), and returns the surplus to the poster. |
-| `refund_unclaimed` | After the deadline, returns tokens for slots not tied to an open claim |
+| `release_after_timeout` | Releases an unanswered claim after the window |
+| `settle` | Verifies the signed price note, pays the worker, returns the surplus |
+| `refund_unclaimed` | After the deadline, returns tokens not tied to an open claim |
 
-SPL Token and Token-2022 mints are both supported (`token_interface`).
+SPL Token and Token-2022 are both supported.
 
-**Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts), run against devnet). Each refusal is checked by its exact program error:
-escrow deposit · re-priced payout with surplus returned · payout above cap refused (`PayoutAboveCap`) · wrong price signer refused (`WrongPriceSigner`) · stale price note refused (`StalePriceNote`) · note for another job refused (`PriceNoteMismatch`) · settle before approval refused · second claim by the same identity refused · self-made token posing as an SGT refused · SGT the worker does not hold refused (`InvalidIdentity`) · dispute blocks release, and an unanswered claim releases after the window · refund only after the deadline, keeping open claims reserved.
+**Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts)) run against devnet and cover the re-priced payout, the cap, a wrong or stale price note, approval order, double claims, fake Seeker tokens, disputes, timeouts and refunds.
 
-Devnet config: dispute window **20 seconds** for the demo (24 hours intended in production), price notes valid for 60 seconds.
+The source now accepts a Seeker Genesis Token only when Solana Mobile minted it. This change and its updated tests are not yet deployed or run on devnet.
 
-## Setup
+Devnet settings: dispute window 20 seconds (24 hours intended in production), price notes valid for 60 seconds.
 
-Requirements: Node 20+, Rust, Solana CLI, Anchor 1.x, Android SDK.
+## Run it yourself
+
+Requirements: Node 20+, Android SDK, JDK 17. For the program: Rust, Solana CLI, Anchor 1.x.
 
 ```bash
 # Backend
 cd backend
-cp .env.example .env        # fill in COINGECKO_API_KEY, PRICE_SIGNER_SECRET (or _PATH), FAUCET_*, DEMO_MINT, MINT_MAP
+cp .env.example .env      # CoinGecko key, price signer, faucet, demo mint
 npm install
 npm test
-npm start                   # http://localhost:8787
+node --env-file=.env src/server.js      # http://localhost:8787
+
+# App (Expo development build; Expo Go cannot run the native modules)
+cd app
+npm install
+npx expo run:android      # build and install once
+npx expo start --dev-client
+
+# Release APK (set expo.extra.backendUrl in app.json to an HTTPS backend first)
+npx expo prebuild -p android
+cd android && ./gradlew assembleRelease
 
 # Program
 cd app/anchor
 anchor build
 ANCHOR_PROVIDER_URL=https://api.devnet.solana.com npx vitest run --testTimeout=120000 --hookTimeout=180000 tests/groundwork.test.ts
-
-# App
-cd app
-npm install
-# set expo.extra.backendUrl in app.json to your backend URL
-npx expo prebuild -p android
-cd android && ./gradlew assembleRelease
 ```
 
-`MINT_MAP` maps devnet test mints to the mainnet tokens they are priced from (`devnetMint=mainnetMint`), because CoinGecko indexes mainnet while the escrow runs on devnet. See [backend/.env.example](backend/.env.example). No real values are committed.
+In a development build, a phone on the same Wi-Fi reaches the backend on your computer automatically.
+
+On Windows, keep the Android SDK and project on paths without spaces, and keep paths short.
+
+[backend/.env.example](backend/.env.example) lists every setting. `MINT_MAP` prices a devnet test mint from a mainnet token, because CoinGecko indexes mainnet while the escrow runs on devnet.
 
 ## Trust model and limits
 
-- **GPS can be faked.** Proof is layered: an in-app camera photo (no gallery), a one-time code from the server that expires after 15 minutes, distance to the pin, Android's mock-location flag, a timestamp check, and the photo's SHA-256 recorded on-chain in a transaction signed by the worker's wallet. The poster sees all of it and can dispute.
-- **The price note is signed by our backend**, from CoinGecko data. The program trusts that one key (stored in its config) and checks freshness and job binding. It cannot verify the price itself.
-- **Devnet tokens are priced from mainnet tokens** through `MINT_MAP`, so the health check and prices are real, but the escrowed token is a devnet stand-in.
-- **Seeker Genesis Token:** the program allows one claim per SGT mint per job and only accepts mints signed by Solana Mobile's SGT authority. The devnet deployment predates that check until it is upgraded. The app does not yet detect a device's SGT, so today each wallet is its own identity.
-- **Payout cap** is enforced on-chain as "no more than the escrowed slot". The ~2% price-impact limit is applied when the job is priced, from CoinGecko pool liquidity.
-- **Backend storage** (job titles, pins, photos) is a JSON file plus a photo folder. On a host with an ephemeral disk it resets on redeploy; on-chain state does not.
+- **GPS can be faked.** Proof is layered: in-app photo, one-time code (15 minutes), distance to the pin, mock-location flag, timestamp and the photo hash signed on-chain. The poster sees it all and can dispute.
+- **The price note is signed by the backend.** The program trusts that one key and checks freshness and job binding. It cannot verify the price itself.
+- **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in.
+- **Seeker identity:** the app does not yet read a device's Genesis Token, so each wallet is its own identity.
+- **Payout cap** on-chain is the escrowed slot. The 2% price-impact limit is applied when the job is priced.
+- **Backend storage** is a JSON file and a photo folder. A host with a temporary disk resets it on redeploy; on-chain data stays.
+
+## Release
+
+The APK release and demo video are not published yet.
 
 ## Built from 1 Dec 2026
 
-The commit history starts with the unmodified official template, then the work in small steps.
+The history starts with the unmodified official template, then small steps.
 
 ## Team
 
 - Lakshmikanth-3
+- SamuelDharshi
