@@ -1,3 +1,5 @@
+<img src="app/public/logo.png" alt="Groundwork logo" width="72">
+
 # Groundwork
 
 **Groundwork turns any community token into paid real-world work.** Communities drop dollar-priced jobs on a map: hang posters, staff a meetup table, clean a park. Workers prove the work with a location-tagged photo taken in the app, and get paid from a Solana escrow in the community's own token at the live price. Before a token can fund any job, CoinGecko onchain data has to show it is real: no honeypot, safe mint and freeze authority, sellable liquidity and acceptable holder concentration. *Data by CoinGecko API.*
@@ -16,10 +18,10 @@ Built for the Long Tail hackathon (CoinGecko API × Superteam × Solana Mobile),
 1. Install a Mobile Wallet Adapter wallet on Android. For testing, use the Solana Mobile **Fake Wallet** (mock MWA wallet) on an emulator or device.
 2. Install the Groundwork APK and open it.
 3. Tap **Connect wallet** and approve in the wallet.
-4. Tap **Get demo funds**: the backend sends 0.05 devnet SOL and 100,000 demo community tokens (once per wallet).
-5. **Post a job**: the demo token is pre-filled. Check the health card, set the pay and pin, review the cost preview and sign the deposit.
-6. With a second wallet (or device): **Find work nearby** → open the job → **Accept** → **Take proof photo** → **Submit proof and sign claim**.
-7. Back as the poster: **My posted jobs** → the job → **Approve and pay at live price**. The worker sees the tokens arrive, worth the dollar price at that moment.
+4. Tap **Get test tokens**: the backend sends 0.05 devnet SOL and 100,000 demo community tokens (once per wallet).
+5. Open the **Post** tab: tap **Use the devnet test token**, then go through Token, Job, Place and Review and sign the deposit.
+6. With a second wallet (or device): open the **Work** tab → open the job → **Accept** → **Take proof photo** → **Submit proof and sign claim**.
+7. Back as the poster: **My jobs** → the job → **Approve and pay at live price**. The worker sees the tokens arrive, worth the dollar price at that moment.
 
 ## Groundwork vs Echo Protocol vs Pump.fun GO
 
@@ -53,6 +55,7 @@ Gate rules: every check must pass, and **unknown data counts as a fail**. The ch
 - **Camera:** in-app only, no gallery picker; gallery permissions are blocked in `app.json`.
 - **GPS:** proof photos are location-tagged, and Android's mock-location flag is reported.
 - **Native map:** MapLibre with OpenStreetMap tiles, so no API key is needed.
+- **Earnings and history** on Home are read from the program's claim accounts, not from the backend.
 - **Nearby-job alerts:** local notifications while the app is open.
 
 Not done yet: Seeker Genesis Token detection in the app (see Trust model), SKR tips, a home-screen widget, background push and dApp Store listing material.
