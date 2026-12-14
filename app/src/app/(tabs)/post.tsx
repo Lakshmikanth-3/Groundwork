@@ -144,7 +144,7 @@ export default function Post() {
               label="Token mint address"
               value={mint}
               onChange={setMint}
-              placeholder="Paste your token's mint address"
+              placeholder="Paste your token’s mint address…"
               mono
             />
             {TEST_MINT && mint !== TEST_MINT ? (
@@ -169,12 +169,12 @@ export default function Post() {
       ) : null}
       {step === 1 ? (
         <Card>
-          <Field label="Title" value={title} onChange={setTitle} placeholder="Put up 10 posters near the café" />
+          <Field label="Title" value={title} onChange={setTitle} placeholder="Put up 10 posters near the café…" />
           <Field
             label="What to do"
             value={description}
             onChange={setDescription}
-            placeholder="Details, and what the photo should show"
+            placeholder="Details, and what the photo should show…"
             multiline
           />
           <View className="flex-row gap-3">
@@ -193,7 +193,7 @@ export default function Post() {
                 onPress={() => setDeadline(d)}
                 className={`px-4 py-2 rounded-full border ${d === deadline ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-950 border-slate-700'}`}
               >
-                <Text className={d === deadline ? 'text-white font-title' : 'text-slate-300 font-semi'}>{d.label}</Text>
+                <Text className={d === deadline ? 'text-black font-title' : 'text-slate-300 font-semi'}>{d.label}</Text>
               </Pressable>
             ))}
           </View>

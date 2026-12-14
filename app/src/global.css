@@ -9,3 +9,36 @@
   --font-semi: 'SpaceGrotesk_600SemiBold';
   --font-num: 'JetBrainsMono_700Bold';
 }
+
+/* Black and white theme. The palette names stay, their values are remapped;
+   the translucent slates give the glass panels. */
+@theme {
+  --color-slate-200: #E0E5E3;
+  --color-slate-300: #C4CBC8;
+  --color-slate-400: #9BA39F;
+  --color-slate-500: #7C8581;
+  --color-slate-600: #4B514F;
+  --color-slate-700: #FFFFFF2B;
+  --color-slate-800: #FFFFFF1A;
+  --color-slate-900: #FFFFFF0D;
+  --color-slate-950: #050606;
+  --color-emerald-100: #F1F7F5;
+  --color-emerald-200: #E8F3EF;
+  --color-emerald-300: #DEEEE9;
+  --color-emerald-400: #D5E8E2;
+  --color-emerald-500: #D5E8E2;
+  --color-emerald-950: #1A211F;
+  --color-sky-400: #C9D3D6;
+  --color-sky-500: #C9D3D6;
+  --color-sky-950: #15191A;
+  --color-rose-300: #FFB08A;
+  --color-rose-400: #FF8A55;
+  --color-rose-500: #FF6A2B;
+  --color-rose-600: #F0591A;
+  --color-rose-950: #2A1208;
+  --color-amber-200: #F3DFC0;
+  --color-amber-300: #EFCB8F;
+  --color-amber-400: #E0A85A;
+  --color-amber-500: #E0A85A;
+  --color-amber-950: #241A0A;
+}

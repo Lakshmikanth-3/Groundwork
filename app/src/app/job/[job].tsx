@@ -93,7 +93,7 @@ export default function JobScreen() {
           <Text className="text-emerald-200 font-title mb-1.5">paid in {sym}</Text>
         </View>
         <View className="flex-row items-center gap-1.5">
-          <Icon name="calendar-outline" size={14} color="#A7F3D0" />
+          <Icon name="calendar-outline" size={14} color={colors.green} />
           <Text className="font-body text-emerald-100/80 text-sm">
             {expired ? 'Ended' : 'Due'} {deadline.toLocaleString()}
           </Text>

@@ -54,7 +54,7 @@ export function JobMap({
                         : 'bg-emerald-500'
                 }`}
               >
-                <Text className="text-white font-title text-xs">{m.label}</Text>
+                <Text className={`font-title text-xs ${m.tone === 'bad' ? 'text-white' : 'text-black'}`}>{m.label}</Text>
               </View>
             </Pressable>
           </Marker>

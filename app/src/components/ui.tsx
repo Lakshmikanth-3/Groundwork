@@ -14,16 +14,27 @@ export function Icon({ name, size = 18, color = colors.text }: { name: IconName;
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const insets = useSafeAreaInsets()
-  if (!scroll) return <View className="flex-1 bg-[#070B16]">{children}</View>
+  // A soft light behind the screen is what makes the translucent panels read as glass.
+  const backdrop = <LinearGradient colors={gradients.screen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
+  if (!scroll)
+    return (
+      <View className="flex-1 bg-[#050606]">
+        {backdrop}
+        {children}
+      </View>
+    )
   return (
-    <ScrollView
-      className="flex-1 bg-[#070B16]"
-      contentContainerClassName="px-5 gap-4"
-      contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 40 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      {children}
-    </ScrollView>
+    <View className="flex-1 bg-[#050606]">
+      {backdrop}
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-5 gap-4"
+        contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </View>
   )
 }
 
@@ -67,15 +78,19 @@ export function Button({
   icon?: IconName
 }) {
   const off = busy || disabled
+  // The primary button is white, so its contents are dark.
+  const ink = kind === 'primary' ? colors.bg : colors.text
   const inner = (
     <View className="px-5 py-4 items-center flex-row justify-center gap-2">
-      {busy ? <ActivityIndicator color="white" /> : icon ? <Icon name={icon} size={18} /> : null}
-      <Text className="font-title text-base text-white">{label}</Text>
+      {busy ? <ActivityIndicator color={ink} /> : icon ? <Icon name={icon} size={18} color={ink} /> : null}
+      <Text className="font-num text-xs uppercase tracking-widest" style={{ color: ink }}>
+        {label}
+      </Text>
     </View>
   )
   if (kind === 'primary' || kind === 'danger') {
     return (
-      <Pressable accessibilityRole="button" disabled={off} onPress={onPress} className={`rounded-2xl overflow-hidden active:opacity-80 ${off ? 'opacity-40' : ''}`}>
+      <Pressable accessibilityRole="button" disabled={off} onPress={onPress} className={`rounded-full overflow-hidden active:opacity-80 ${off ? 'opacity-40' : ''}`}>
         <LinearGradient colors={kind === 'primary' ? gradients.brand : gradients.danger} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
           {inner}
         </LinearGradient>
@@ -87,7 +102,7 @@ export function Button({
       accessibilityRole="button"
       disabled={off}
       onPress={onPress}
-      className={`rounded-2xl ${kind === 'secondary' ? 'bg-slate-800 border border-slate-700' : 'border border-slate-700'} active:bg-slate-700 ${off ? 'opacity-40' : ''}`}
+      className={`rounded-full ${kind === 'secondary' ? 'bg-slate-800 border border-slate-700' : 'border border-slate-700'} active:bg-slate-700 ${off ? 'opacity-40' : ''}`}
     >
       {inner}
     </Pressable>
@@ -139,6 +154,7 @@ export function Field(props: {
     <View className="gap-1.5">
       <Text className="text-xs font-semi uppercase tracking-wider text-slate-400">{props.label}</Text>
       <TextInput
+        accessibilityLabel={props.label}
         value={props.value}
         onChangeText={props.onChange}
         placeholder={props.placeholder}

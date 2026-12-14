@@ -86,7 +86,7 @@ export default function Capture() {
   if (!permission) return <View className="flex-1 bg-black" />
   if (!permission.granted) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 p-8 bg-[#070B16]">
+      <View className="flex-1 items-center justify-center gap-4 p-8 bg-[#050606]">
         <P>Groundwork needs the camera to take the proof photo. Gallery photos are not accepted.</P>
         <Button label="Allow camera" icon="camera" onPress={() => void requestPermission()} />
       </View>

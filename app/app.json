@@ -10,7 +10,7 @@
     "icon": "./public/icon.png",
     "android": {
       "package": "xyz.groundwork.app",
-      "adaptiveIcon": { "foregroundImage": "./public/adaptive-icon.png", "backgroundColor": "#070B16" },
+      "adaptiveIcon": { "foregroundImage": "./public/adaptive-icon.png", "backgroundColor": "#050606" },
       "versionCode": 1,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE"],
       "permissions": ["android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.POST_NOTIFICATIONS"]
