@@ -6,7 +6,13 @@
 
 Built for the Long Tail hackathon (CoinGecko API × Superteam × Solana Mobile), **Seeker Mobile Apps** track.
 
-> **Status:** the program is deployed on devnet and its tests pass there. The Android app and the backend are complete in code. The APK release, demo video and screenshots are not published yet; links will be added here when they are.
+> **Status:** the program is deployed on devnet and its tests pass there. The Android app and the backend are complete in code. The APK release and demo video are not published yet; links will be added here when they are.
+
+## Screenshots
+
+| Home | Token gate | Cost preview |
+|---|---|---|
+| <img src="docs/screenshots/home.png" width="240" alt="Home screen"> | <img src="docs/screenshots/token-gate.png" width="240" alt="USDC blocked by the token gate"> | <img src="docs/screenshots/cost-preview.png" width="240" alt="Cost preview with live price"> |
 
 ## APK and demo
 
