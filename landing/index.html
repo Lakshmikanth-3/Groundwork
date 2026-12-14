@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050606">
+<title>Groundwork: local jobs paid in community tokens</title>
+<meta name="description" content="Communities post local jobs priced in dollars and pay them in their own token. A Solana Mobile app.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Instrument+Serif&family=JetBrains+Mono:wght@700&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#050606; --line:rgba(226,240,235,.18); --text:#F1F4F3; --muted:#9BA39F; --mint:#D5E8E2; --warn:#FF6A2B; color-scheme:dark }
+  * { box-sizing:border-box; margin:0; padding:0 }
+  html { scroll-behavior:smooth }
+  body { background:var(--bg); color:var(--text); font:16px/1.6 'Space Grotesk',system-ui,sans-serif; -webkit-tap-highlight-color:rgba(213,232,226,.15) }
+  a { color:inherit; text-decoration:none; touch-action:manipulation }
+  a:focus-visible { outline:2px solid var(--mint); outline-offset:3px }
+  img { max-width:100%; height:auto }
+  h1, h2, h3 { text-wrap:balance }
+  p { text-wrap:pretty }
+  .skip { position:absolute; left:-9999px }
+  .skip:focus { left:16px; top:16px; z-index:5 }
+  .wrap { width:calc(100% - 32px); margin:0 auto }
+  .glass { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:24px;
+           background:linear-gradient(150deg, rgba(213,232,226,.09), rgba(255,255,255,.015) 45%, rgba(255,255,255,.04));
+           box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 24px 60px rgba(0,0,0,.45); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px) }
+  .btn { display:inline-flex; align-items:center; gap:9px; padding:12px 22px; border:1px solid var(--line); border-radius:999px; background:rgba(12,14,14,.55);
+         font:700 13px 'JetBrains Mono',monospace; letter-spacing:.08em; text-transform:uppercase; transition:transform .15s, background-color .15s, filter .15s }
+  .btn:hover { transform:translateY(-2px); background:rgba(213,232,226,.16) }
+  .btn:active { transform:translateY(0) }
+  .btn.solid { background:linear-gradient(90deg,#fff,#B7C4C0); color:var(--bg); border-color:transparent }
+  .btn.solid:hover { filter:brightness(1.08) }
+
+  nav { position:fixed; top:12px; left:16px; right:16px; display:flex; align-items:center; gap:26px; padding:10px 10px 10px 20px; border:1px solid var(--line); border-radius:16px;
+        background:rgba(9,11,11,.78); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); translate:0 -160%; transition:translate .25s; z-index:3 }
+  nav.show, nav:focus-within { translate:0 0 }
+  nav a:not(.btn) { color:var(--muted); font-size:15px }
+  nav a:not(.btn):hover { color:var(--text) }
+  nav .brand { margin-right:auto; color:var(--text) }
+  .brand { display:flex; align-items:center; gap:11px; font:700 20px 'Bricolage Grotesque',sans-serif }
+
+  h1 { font:400 clamp(48px, 7vw, 132px)/1 'Instrument Serif',serif }
+  h1 span { color:var(--muted) }
+  h2 { font:700 clamp(30px, 3.6vw, 56px)/1.08 'Bricolage Grotesque',sans-serif }
+  h3 { font:700 20px 'Bricolage Grotesque',sans-serif }
+
+  .hero { display:grid; grid-template-columns:1fr minmax(380px, 30vw); gap:16px; padding:16px 0; min-height:100svh }
+  .intro { display:flex; flex-direction:column; justify-content:space-between; gap:40px; padding:clamp(22px,4vw,64px);
+           background:linear-gradient(90deg, rgba(5,6,6,.9), rgba(5,6,6,.45)), url(/marble.svg) center/cover }
+  .intro p { color:var(--mint); max-width:560px; font-size:clamp(16px,1.15vw,20px); margin:22px 0 30px }
+  .intro small { color:var(--muted); font-size:14px }
+  .row { display:flex; flex-wrap:wrap; gap:10px }
+  .device { display:grid; place-items:center; padding:20px }
+  .device iframe { width:100%; max-width:390px; height:min(780px, 88svh); border:1px solid var(--line); border-radius:34px; background:var(--bg) }
+
+  /* one idea per screen: a picture of the app beside what it shows */
+  .screen { min-height:100svh; display:grid; grid-template-columns:1.4fr 1fr; gap:16px; padding:88px 0 16px; scroll-margin-top:0 }
+  .screen > .glass { padding:clamp(22px,3.5vw,56px); display:flex; flex-direction:column; justify-content:center; gap:28px }
+  .screen > .shot { align-items:center; padding:24px }
+  .shot img { max-height:calc(100svh - 180px); width:auto; border:1px solid var(--line); border-radius:30px }
+  .steps { list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:14px }
+  .steps li { padding:22px; border:1px solid var(--line); border-radius:18px; transition:transform .15s, border-color .15s }
+  .steps li:hover { transform:translateY(-2px); border-color:var(--mint) }
+  .steps b { display:block; font:700 14px 'JetBrains Mono',monospace; color:var(--mint); margin-bottom:12px; font-variant-numeric:tabular-nums }
+  .steps p, .lead { color:var(--muted) }
+  .checks { list-style:none }
+  .checks li { display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--line) }
+  .checks li::before { content:'✓'; color:var(--mint) }
+  .tokens .btn img { width:22px; height:22px; border-radius:50% }
+  .tokens .blocked { border-color:var(--warn); color:var(--warn) }
+  .tokens span.btn:hover { transform:none; background:rgba(12,14,14,.55) }
+
+  .program { padding:clamp(22px,3.5vw,56px); margin-top:16px; display:grid; gap:12px }
+  code { font:700 clamp(13px,1.2vw,18px) 'JetBrains Mono',monospace; overflow-wrap:anywhere }
+  footer { margin-top:56px; border-top:1px solid var(--line); padding-top:40px; text-align:center; color:var(--muted); font-size:14px; overflow:hidden }
+  footer .big { font:700 clamp(48px, 16vw, 300px)/1 'Bricolage Grotesque',sans-serif; color:rgba(241,244,243,.06); margin:18px 0 -0.14em; white-space:nowrap }
+
+  .intro > * { animation:rise .5s ease-out both }
+  .intro > :nth-child(2) { animation-delay:.08s }
+  .intro > :nth-child(3) { animation-delay:.16s }
+  .js .steps li { opacity:0; translate:0 18px }
+  .js .steps.in li { opacity:1; translate:0 0; transition:opacity .4s, translate .4s, transform .15s, border-color .15s }
+  .js .steps.in li:nth-child(2) { transition-delay:.1s, .1s, 0s, 0s }
+  .js .steps.in li:nth-child(3) { transition-delay:.2s, .2s, 0s, 0s }
+  .js .steps.in li:nth-child(4) { transition-delay:.3s, .3s, 0s, 0s }
+  @keyframes rise { from { opacity:0; translate:0 16px } }
+
+  @media (max-width:900px) {
+    .hero, .screen { grid-template-columns:minmax(0,1fr); min-height:0 }
+    .screen { padding-top:76px }
+    .shot img { max-height:none; max-width:300px; width:100% }
+    .steps { grid-template-columns:1fr }
+    nav a:not(.btn):not(.brand) { display:none }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html { scroll-behavior:auto }
+    nav, .btn, .steps li, .js .steps.in li { transition:none }
+    .intro > * { animation:none }
+    .js .steps li { opacity:1; translate:0 0 }
+  }
+</style>
+</head>
+<body>
+<a class="skip btn solid" href="#how">Skip to content</a>
+
+<nav aria-label="Main">
+  <a class="brand" href="#top" translate="no"><img src="/assets/logo.svg" alt="" width="20" height="21">Groundwork</a>
+  <a href="#how">How it works</a>
+  <a href="#check">Token check</a>
+  <a href="#program">Escrow program</a>
+  <a class="btn solid" href="/app">Open the app</a>
+</nav>
+
+<header class="wrap hero" id="top">
+  <div class="glass intro">
+    <div class="brand" translate="no"><img src="/assets/logo.svg" alt="" width="28" height="30">Groundwork</div>
+    <div>
+      <h1>Real work.<br><span>Paid in your token.</span></h1>
+      <p>Communities post local jobs priced in dollars. People nearby do them, send a photo and get paid in the community’s token at the live price.</p>
+      <div class="row">
+        <a class="btn solid" href="/app">Open the app</a>
+        <a class="btn" href="https://github.com/Lakshmikanth-3/Groundwork">View the code</a>
+      </div>
+    </div>
+    <small>Built for <span translate="no">Solana&nbsp;Mobile</span>, with data by <span translate="no">CoinGecko&nbsp;API</span>. The escrow runs on devnet.</small>
+  </div>
+  <div class="glass device">
+    <iframe src="/app" title="Groundwork app, browser preview"></iframe>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="screen" id="how">
+    <div class="glass">
+      <h2>One job, from token to payout</h2>
+      <ol class="steps">
+        <li><b>01</b><h3>Check the token</h3><p>It has to pass a safety check before it can pay anyone.</p></li>
+        <li><b>02</b><h3>Post the job</h3><p>Set the pay in dollars, drop a pin and lock the tokens in escrow.</p></li>
+        <li><b>03</b><h3>Do the work</h3><p>A worker nearby accepts, takes a photo in the app and signs it.</p></li>
+        <li><b>04</b><h3>Pay the worker</h3><p>Approval sends tokens worth the dollar amount. The rest goes back.</p></li>
+      </ol>
+    </div>
+    <div class="glass shot">
+      <img src="/shots/post.png" alt="The app’s first step for posting a job: enter the token’s mint address" width="390" height="620" loading="lazy">
+    </div>
+  </section>
+
+  <section class="screen" id="check">
+    <div class="glass shot">
+      <img src="/shots/check.png" alt="The app blocking USDC because its issuer can still mint and freeze" width="390" height="760" loading="lazy">
+    </div>
+    <div class="glass">
+      <h2>No worker is paid in a token they can’t sell</h2>
+      <p class="lead">Each check uses CoinGecko onchain data and runs again before payout. Missing data fails.</p>
+      <ul class="checks">
+        <li>Not flagged as a honeypot</li>
+        <li>Mint and freeze authority revoked</li>
+        <li>At least $20,000 of pool liquidity</li>
+        <li>Top 10 holders own at most 70%</li>
+        <li>Developer holds at most 25%</li>
+        <li>GeckoTerminal score of at least 40</li>
+      </ul>
+      <div class="row tokens" translate="no">
+        <span class="btn"><img src="/assets/brands/bonk.jpg" alt="" width="22" height="22">BONK</span>
+        <span class="btn"><img src="/assets/brands/wif.jpg" alt="" width="22" height="22">WIF</span>
+        <span class="btn"><img src="/assets/brands/jup.png" alt="" width="22" height="22">JUP</span>
+        <span class="btn blocked"><img src="/assets/brands/usdc.png" alt="" width="22" height="22">USDC blocked</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="glass program" id="program">
+    <h2>Pay stays locked until the work is approved</h2>
+    <p class="lead">The escrow program on Solana devnet holds each job’s tokens.</p>
+    <p><a href="https://explorer.solana.com/address/HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ?cluster=devnet"><code translate="no">HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ</code> ↗</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Built for Solana Mobile. Data by CoinGecko API.</p>
+  <div class="big" aria-hidden="true" translate="no">Groundwork</div>
+</footer>
+
+<script>
+  document.documentElement.classList.add('js')
+  const nav = document.querySelector('nav')
+  addEventListener('scroll', () => nav.classList.toggle('show', scrollY > innerHeight * 0.6), { passive: true })
+  new IntersectionObserver((entries, seen) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target) }
+  }, { threshold: 0.2 }).observe(document.querySelector('.steps'))
+</script>
+</body>
+</html>

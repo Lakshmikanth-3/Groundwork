@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
+      <filter id="m" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".0028 .0042" numOctaves="2" seed="11" result="n"/>
+        <feDisplacementMap in="n" in2="n" scale="340" xChannelSelector="R" yChannelSelector="G"/>
+        <feColorMatrix values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1"/>
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0 .03 .45 .05 .02 .7 .08 .02 .35 0"/>
+          <feFuncG type="table" tableValues="0 .05 .56 .07 .03 .82 .1 .03 .45 0"/>
+          <feFuncB type="table" tableValues="0 .05 .52 .07 .03 .78 .1 .03 .42 0"/>
+        </feComponentTransfer>
+      </filter>
+      <rect x="-250" y="-250" width="1300" height="1300" filter="url(#m)"/>
+    </svg>
