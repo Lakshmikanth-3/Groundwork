@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { openURL } from 'expo-linking'
 import { router } from 'expo-router'
-import { Image, Pressable, Text, View } from 'react-native'
+import { Image, Platform, Pressable, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
@@ -14,6 +14,13 @@ import { api } from '../../lib/api'
 import { fmtUsd } from '../../lib/chain'
 import { IS_MAINNET, NETWORK_LABEL } from '../../lib/config'
 import { useMyClaims } from '../../lib/use-jobs'
+
+const STEPS = [
+  ['Check', 'The token must pass a safety check.'],
+  ['Post', 'Set pay in dollars and drop a pin.'],
+  ['Do', 'Go there and take a photo in the app.'],
+  ['Pay', 'Approval sends tokens at the live price.'],
+]
 
 const STATUS: Record<ClaimStatus, { label: string; tone: 'good' | 'warn' | 'bad' | 'info' }> = {
   [ClaimStatus.Accepted]: { label: 'To do', tone: 'info' },
@@ -53,6 +60,31 @@ export default function Home() {
       </Animated.View>
 
       {!account ? (
+        <Card>
+          {STEPS.map(([title, text], i) => (
+            <View key={title} className="flex-row items-center gap-3">
+              <Text className="font-num text-emerald-400 text-sm w-6">0{i + 1}</Text>
+              <View className="flex-1">
+                <Text className="font-semi text-white">{title}</Text>
+                <Text className="font-body text-slate-400 text-sm">{text}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {Platform.OS === 'web' ? (
+        // Mobile Wallet Adapter needs a wallet app, which a desktop browser cannot open.
+        <Animated.View entering={FadeInDown.delay(100).duration(350)} className="gap-3">
+          <Card>
+            <Text className="font-semi text-white">Browser preview</Text>
+            <Text className="font-body text-slate-400 text-sm leading-5">
+              Wallets work in the Android app. Here you can look around and run a live safety check on any token.
+            </Text>
+          </Card>
+          <Button label="Check a token" icon="shield-checkmark" onPress={() => router.push('/check')} />
+        </Animated.View>
+      ) : !account ? (
         <Animated.View entering={FadeInDown.delay(100).duration(350)} className="gap-3">
           <Button label="Connect wallet" icon="wallet" busy={wallet.isPending} onPress={() => wallet.mutate(connect)} />
           <ErrorText error={wallet.error} />
@@ -90,7 +122,7 @@ export default function Home() {
           <Card>
             <View className="flex-row items-center justify-between">
               <Text className="font-num text-white text-xl">{sol === null ? '—' : sol.toFixed(3)} SOL</Text>
-              <Pressable onPress={() => wallet.mutate(disconnect)} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={() => wallet.mutate(disconnect)} hitSlop={8}>
                 <Text className="font-semi text-slate-500 text-sm">Disconnect</Text>
               </Pressable>
             </View>

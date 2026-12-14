@@ -25,10 +25,10 @@ export default function Check() {
   return (
     <Screen>
       <Card>
-        <Field label="Token mint address" value={mint} onChange={setMint} placeholder="Paste a Solana mint address" mono />
+        <Field label="Token mint address" value={mint} onChange={setMint} placeholder="Paste a Solana mint address…" mono />
         <View className="flex-row gap-2">
           {EXAMPLES.map((e) => (
-            <Pressable key={e.symbol} onPress={() => run(e.mint)} className="flex-row items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1.5 active:bg-slate-800">
+            <Pressable key={e.symbol} accessibilityRole="button" accessibilityLabel={`Check ${e.symbol}`} onPress={() => run(e.mint)} className="flex-row items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1.5 active:bg-slate-800">
               <Image source={e.logo} style={{ width: 18, height: 18, borderRadius: 9 }} />
               <Text className="font-semi text-slate-200 text-xs">{e.symbol}</Text>
             </Pressable>
