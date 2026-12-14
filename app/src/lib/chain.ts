@@ -99,3 +99,12 @@ export function hexToBytes(hex: string): Uint8Array {
 export const fmtUsd = (v: number | null | undefined, digits = 2) =>
   v === null || v === undefined || !Number.isFinite(v) ? '—' : `$${v.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })}`
 export const fmtTokens = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: v < 10 ? 4 : 0 })
+
+/** Short form for large figures on small tiles, e.g. $296.8M. */
+export function fmtUsdShort(v: number | null | undefined) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—'
+  for (const [size, unit] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
+    if (v >= size) return `$${(v / size).toFixed(1)}${unit}`
+  }
+  return fmtUsd(v, 0)
+}

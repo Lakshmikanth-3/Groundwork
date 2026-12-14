@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native'
 import type { Health } from '../lib/api'
-import { fmtUsd } from '../lib/chain'
+import { fmtUsd, fmtUsdShort } from '../lib/chain'
 import { colors } from '../lib/theme'
 import { Attribution, Card, Divider, Icon, Pill, Stat } from './ui'
 
@@ -21,10 +21,10 @@ export function HealthCard({ health }: { health: Health }) {
 
       <View className="flex-row gap-2">
         <Stat label="Price" value={fmtUsd(t.priceUsd, t.priceUsd && t.priceUsd < 0.01 ? 6 : 4)} />
-        <Stat label="Liquidity" value={fmtUsd(t.liquidityUsd, 0)} color={colors.cyan} />
+        <Stat label="Liquidity" value={fmtUsdShort(t.liquidityUsd)} color={colors.cyan} />
       </View>
       <View className="flex-row gap-2">
-        <Stat label="24h volume" value={fmtUsd(t.volume24hUsd, 0)} color={colors.violet} />
+        <Stat label="24h volume" value={fmtUsdShort(t.volume24hUsd)} color={colors.violet} />
         <Stat label="Holders" value={t.holders?.toLocaleString('en-US') ?? '—'} color={colors.amber} />
       </View>
 
