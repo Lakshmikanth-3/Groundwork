@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { Button, Card, ErrorText, H2, P, Pill, Screen, Stat } from '../components/ui'
-import { colors } from '../lib/theme'
-import { api } from '../lib/api'
-import { fmtUsd } from '../lib/chain'
-import { useJobsOnChain } from '../lib/use-jobs'
+import { Button, Card, ErrorText, H2, P, Pill, Screen, Stat } from '../../components/ui'
+import { colors } from '../../lib/theme'
+import { api } from '../../lib/api'
+import { fmtUsd } from '../../lib/chain'
+import { useJobsOnChain } from '../../lib/use-jobs'
 
 // Poster dashboard: dollars paid, jobs completed, and each job's submissions.
 export default function Poster() {

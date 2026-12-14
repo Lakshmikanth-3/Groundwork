@@ -1,10 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { HealthCard } from '../components/health-card'
-import { Button, Card, ErrorText, Field, H2, Icon, P, Screen } from '../components/ui'
-import { api } from '../lib/api'
-import { colors } from '../lib/theme'
+import { HealthCard } from '../../components/health-card'
+import { Button, Card, ErrorText, Field, H2, Icon, P, Screen } from '../../components/ui'
+import { api } from '../../lib/api'
+import { colors } from '../../lib/theme'
 
 // Well-known Solana mints, so anyone can try the check without hunting for an address.
 const EXAMPLES = [

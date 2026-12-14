@@ -56,11 +56,7 @@ export default function Layout() {
                   contentStyle: { backgroundColor: colors.bg },
                 }}
               >
-                <Stack.Screen name="index" options={{ headerShown: false }} />
-                <Stack.Screen name="check" options={{ title: 'Token health' }} />
-                <Stack.Screen name="post" options={{ title: 'Post a job' }} />
-                <Stack.Screen name="work" options={{ title: 'Jobs near you' }} />
-                <Stack.Screen name="poster" options={{ title: 'My jobs' }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="job/[job]" options={{ title: 'Job' }} />
                 <Stack.Screen name="capture" options={{ title: 'Proof photo', headerShown: false }} />
               </Stack>

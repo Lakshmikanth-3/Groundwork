@@ -4,12 +4,12 @@ import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
-import { JobMap, type MapMarker } from '../components/job-map'
-import { Attribution, ErrorText, P } from '../components/ui'
-import { api, type JobMeta } from '../lib/api'
-import { useJobsOnChain } from '../lib/use-jobs'
-import { fmtUsd } from '../lib/chain'
-import { useNow } from '../lib/use-now'
+import { JobMap, type MapMarker } from '../../components/job-map'
+import { Attribution, ErrorText, P } from '../../components/ui'
+import { api, type JobMeta } from '../../lib/api'
+import { useJobsOnChain } from '../../lib/use-jobs'
+import { fmtUsd } from '../../lib/chain'
+import { useNow } from '../../lib/use-now'
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
