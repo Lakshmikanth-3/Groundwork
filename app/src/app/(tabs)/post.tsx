@@ -13,6 +13,7 @@ import { Attribution, Button, Card, Divider, ErrorText, Field, Icon, P, Row, Scr
 import { api } from '../../lib/api'
 import { fmtTokens, fmtUsd, geoCommit, getMintInfo, toBaseUnits } from '../../lib/chain'
 import { TEST_MINT } from '../../lib/config'
+import { currentPosition } from '../../lib/location'
 import { colors } from '../../lib/theme'
 import { useSendInstructions } from '../../lib/use-send-instructions'
 
@@ -42,9 +43,9 @@ export default function Post() {
     ;(async () => {
       const { status } = await Location.requestForegroundPermissionsAsync()
       if (status !== 'granted') return
-      const here = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+      const here = await currentPosition()
       setPin((p) => p ?? { lat: here.coords.latitude, lng: here.coords.longitude })
-    })()
+    })().catch(() => {}) // no fix: the poster long-presses the map instead
   }, [])
 
   const validMint = mint.trim().length >= 32
@@ -200,7 +201,7 @@ export default function Post() {
       ) : null}
       {step === 2 ? (
         <Card>
-          <P muted>Long-press to move the pin.</P>
+          <P muted>Long-press the map to set the pin.</P>
           <View className="h-64 rounded-2xl overflow-hidden border border-slate-800">
             <JobMap markers={markers} center={pin} onLongPress={(lat, lng) => setPin({ lat, lng })} />
           </View>

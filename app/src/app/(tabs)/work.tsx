@@ -6,19 +6,26 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Image, Pressable, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { JobMap, type MapMarker } from '../../components/job-map'
-import { Attribution, ErrorText, P } from '../../components/ui'
+import { Attribution, Button, ErrorText, P } from '../../components/ui'
 import { api, type JobMeta } from '../../lib/api'
 import { useJobsOnChain } from '../../lib/use-jobs'
 import { fmtUsd } from '../../lib/chain'
+import { currentPosition } from '../../lib/location'
 import { useNow } from '../../lib/use-now'
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 })
 
 export default function Work() {
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null)
   const [locError, setLocError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const now = useNow()
 
   useEffect(() => {
@@ -26,10 +33,10 @@ export default function Work() {
       const { status } = await Location.requestForegroundPermissionsAsync()
       if (status !== 'granted') return setLocError('Location permission is needed to find jobs near you')
       await Notifications.requestPermissionsAsync()
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+      const pos = await currentPosition()
       setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-    })().catch((e) => setLocError(String(e?.message ?? e)))
-  }, [])
+    })().catch(() => setLocError('Could not find your location'))
+  }, [attempt])
 
   const jobs = useQuery({
     enabled: !!here,
@@ -100,7 +107,20 @@ export default function Work() {
         contentContainerClassName="p-4 gap-3"
         ListHeaderComponent={
           <View className="gap-1">
-            {locError ? <ErrorText error={locError} /> : null}
+            {locError ? (
+              <View className="gap-2">
+                <ErrorText error={locError} />
+                <Button
+                  label="Try again"
+                  kind="secondary"
+                  icon="refresh"
+                  onPress={() => {
+                    setLocError(null)
+                    setAttempt((n) => n + 1)
+                  }}
+                />
+              </View>
+            ) : null}
             <ErrorText error={jobs.error} />
             {!here && !locError ? <P muted>Finding your location…</P> : null}
             {here && jobs.data && open.length === 0 ? <P muted>No open jobs within 50 km yet.</P> : null}
@@ -117,7 +137,15 @@ export default function Work() {
   )
 }
 
-function JobRow({ job, chainJob, health }: { job: JobMeta; chainJob?: { usdPriceMicro: bigint; slotsTotal: number; slotsTaken: number }; health?: any }) {
+function JobRow({
+  job,
+  chainJob,
+  health,
+}: {
+  job: JobMeta
+  chainJob?: { usdPriceMicro: bigint; slotsTotal: number; slotsTaken: number }
+  health?: any
+}) {
   const usd = Number(chainJob?.usdPriceMicro ?? 0n) / 1e6
   return (
     <Pressable
@@ -125,7 +153,9 @@ function JobRow({ job, chainJob, health }: { job: JobMeta; chainJob?: { usdPrice
       className="rounded-3xl bg-slate-900 border border-slate-800 p-4 gap-1.5 active:bg-slate-800"
     >
       <View className="flex-row items-center justify-between gap-2">
-        {health?.token.image ? <Image source={{ uri: health.token.image }} style={{ width: 28, height: 28, borderRadius: 14 }} /> : null}
+        {health?.token.image ? (
+          <Image source={{ uri: health.token.image }} style={{ width: 28, height: 28, borderRadius: 14 }} />
+        ) : null}
         <Text className="font-title text-base text-white flex-1">{job.title}</Text>
         <Text className="font-title text-emerald-400 text-lg">{fmtUsd(usd)}</Text>
       </View>
@@ -133,7 +163,9 @@ function JobRow({ job, chainJob, health }: { job: JobMeta; chainJob?: { usdPrice
         {job.distanceM !== undefined ? `${job.distanceM} m away · ` : ''}paid in {job.tokenSymbol} ·{' '}
         {chainJob ? `${chainJob.slotsTotal - chainJob.slotsTaken} of ${chainJob.slotsTotal} slots left` : '…'}
       </Text>
-      <Text className={`text-sm font-semi ${health?.pass ? 'text-emerald-400' : health ? 'text-rose-400' : 'text-slate-400'}`}>
+      <Text
+        className={`text-sm font-semi ${health?.pass ? 'text-emerald-400' : health ? 'text-rose-400' : 'text-slate-400'}`}
+      >
         {health?.pass ? 'Token passes CoinGecko checks' : health ? 'Token no longer passes checks' : 'Checking token…'}
       </Text>
     </Pressable>
