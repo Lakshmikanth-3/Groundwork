@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/public/logo.png" alt="Groundwork logo" width="110">
+  <img src="app/public/favicon.svg" alt="Groundwork logo" width="110">
 </p>
 
 <h1 align="center">Groundwork</h1>
@@ -355,6 +355,18 @@ In a development build, a phone on the same Wi-Fi reaches the backend on your co
 On Windows, keep the Android SDK and project on paths without spaces, and keep paths short.
 
 [backend/.env.example](backend/.env.example) lists every setting. `MINT_MAP` prices a devnet test mint from a mainnet token, because CoinGecko indexes mainnet while the escrow runs on devnet.
+
+## Landing page and browser preview
+
+```bash
+cd app
+npm install
+GW_WEB=1 EXPO_NO_WEB_SETUP=1 npx expo export -p web --output-dir ../landing/app-web
+cd ..
+node landing/server.js      # http://localhost:3000 and http://localhost:3000/app
+```
+
+The preview runs the app screens in a browser for looking around and checking tokens. Start the backend first. Wallets, signing and the proof camera need the Android app.
 
 ## Trust model and limits
 
