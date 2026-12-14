@@ -9,7 +9,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { ProofType, findJobPda, getCreateJobInstructionAsync } from '@project/anchor'
 import { HealthCard } from '../../components/health-card'
 import { JobMap } from '../../components/job-map'
-import { Attribution, Button, Card, Divider, ErrorText, Field, Icon, P, Row, Screen, Step } from '../../components/ui'
+import { Attribution, Button, Card, Divider, ErrorText, Field, Icon, P, Row, Screen } from '../../components/ui'
 import { api } from '../../lib/api'
 import { fmtTokens, fmtUsd, geoCommit, getMintInfo, toBaseUnits } from '../../lib/chain'
 import { TEST_MINT } from '../../lib/config'
@@ -23,9 +23,12 @@ const DEADLINES = [
   { label: '1 week', secs: 7 * 86_400 },
 ]
 
+const STEPS = ['Token', 'Job', 'Place', 'Review'] as const
+
 export default function Post() {
   const { account, client } = useMobileWallet()
   const send = useSendInstructions()
+  const [step, setStep] = useState(0)
   const [mint, setMint] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -45,7 +48,11 @@ export default function Post() {
   }, [])
 
   const validMint = mint.trim().length >= 32
-  const health = useQuery({ enabled: validMint, queryKey: ['health', mint.trim()], queryFn: () => api.health(mint.trim()) })
+  const health = useQuery({
+    enabled: validMint,
+    queryKey: ['health', mint.trim()],
+    queryFn: () => api.health(mint.trim()),
+  })
   const usdNum = Number(usd)
   const slotsNum = Math.max(1, Math.min(100, Number(slots) | 0))
   const quote = useQuery({
@@ -55,7 +62,9 @@ export default function Post() {
   })
   const q = quote.data?.quote
 
-  const canPost = !!account && !!health.data?.pass && !!q?.withinCap && !!pin && title.trim().length >= 4
+  // What each step needs before moving on.
+  const ready = [!!health.data?.pass, title.trim().length >= 4 && usdNum > 0, !!pin, !!account && !!q?.withinCap]
+  const canPost = ready.every(Boolean)
 
   const post = useMutation({
     mutationFn: async () => {
@@ -63,7 +72,11 @@ export default function Post() {
       const mintAddr = address(mint.trim())
       const { decimals, tokenProgram } = await getMintInfo(client.rpc, mintAddr)
       const tokensPerSlot = toBaseUnits(q.tokensPerSlot, decimals)
-      const [posterTokenAccount] = await findAssociatedTokenPda({ mint: mintAddr, owner: account.address, tokenProgram })
+      const [posterTokenAccount] = await findAssociatedTokenPda({
+        mint: mintAddr,
+        owner: account.address,
+        tokenProgram,
+      })
       const jobId = BigInt(Date.now())
       const [job] = await findJobPda({ poster: account.address, jobId })
       const geo = await geoCommit(pin.lat, pin.lng)
@@ -96,111 +109,170 @@ export default function Post() {
       })
       return { job, signature }
     },
-    onSuccess: ({ job }) => router.replace({ pathname: '/job/[job]', params: { job } }),
+    onSuccess: ({ job }) => {
+      // The tab stays mounted, so clear the form for the next job.
+      setStep(0)
+      setTitle('')
+      setDescription('')
+      router.push({ pathname: '/job/[job]', params: { job } })
+    },
   })
 
   const markers = useMemo(() => (pin ? [{ id: 'pin', lat: pin.lat, lng: pin.lng, label: `$${usd}` }] : []), [pin, usd])
 
   return (
     <Screen>
-      <Card>
-        <Step n={1} title="Your community token" icon="logo-bitcoin" />
-        <Field label="Token mint address" value={mint} onChange={setMint} placeholder="Paste your token's mint address" mono />
-        {TEST_MINT && mint !== TEST_MINT ? (
-          <Pressable onPress={() => setMint(TEST_MINT ?? "")} className="self-start flex-row items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5">
-            <Icon name="flask" size={13} color={colors.amber} />
-            <Text className="text-amber-300 text-xs font-title">Use the devnet test token</Text>
+      <View className="flex-row gap-2">
+        {STEPS.map((name, i) => (
+          <Pressable
+            key={name}
+            className="flex-1 gap-1.5"
+            disabled={i > step && !ready.slice(0, i).every(Boolean)}
+            onPress={() => setStep(i)}
+          >
+            <View className={`h-1 rounded-full ${i <= step ? 'bg-emerald-500' : 'bg-slate-800'}`} />
+            <Text className={`font-semi text-xs ${i === step ? 'text-white' : 'text-slate-500'}`}>{name}</Text>
           </Pressable>
-        ) : null}
-        {health.isFetching ? (
-          <View className="flex-row items-center gap-2">
-            <Icon name="sync" size={14} color={colors.sky} />
-            <P muted>Checking the token with CoinGecko…</P>
-          </View>
-        ) : null}
-        <ErrorText error={health.error} />
-      </Card>
-      {health.data ? <HealthCard health={health.data} /> : null}
+        ))}
+      </View>
 
-      {health.data?.pass ? (
+      {step === 0 ? (
         <>
           <Card>
-            <Step n={2} title="The job" icon="clipboard-outline" />
-            <Field label="Title" value={title} onChange={setTitle} placeholder="Put up 10 posters near the café" />
-            <Field label="What to do" value={description} onChange={setDescription} placeholder="Details, and what the photo should show" multiline />
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <Field label="Pay per worker (USD)" value={usd} onChange={setUsd} numeric />
-              </View>
-              <View className="flex-1">
-                <Field label="Workers" value={slots} onChange={setSlots} numeric />
-              </View>
-            </View>
-            <Text className="text-xs font-semi uppercase tracking-wider text-slate-400">Deadline</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {DEADLINES.map((d) => (
-                <Pressable
-                  key={d.label}
-                  onPress={() => setDeadline(d)}
-                  className={`px-4 py-2 rounded-full border ${d === deadline ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-950 border-slate-700'}`}
-                >
-                  <Text className={d === deadline ? 'text-white font-title' : 'text-slate-300 font-semi'}>{d.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </Card>
-
-          <Card>
-            <Step n={3} title="Where" icon="location-outline" />
-            <P muted>Long-press the map to move the pin. Proof photos must be taken inside the radius.</P>
-            <View className="h-64 rounded-2xl overflow-hidden border border-slate-800">
-              <JobMap markers={markers} center={pin} onLongPress={(lat, lng) => setPin({ lat, lng })} />
-            </View>
-            <Field label="Radius (metres)" value={radius} onChange={setRadius} numeric />
-          </Card>
-
-          <Card tone={q && !q.withinCap ? 'bad' : quote.data?.concentration.warn ? 'warn' : 'plain'}>
-            <Step n={4} title="Cost preview" icon="calculator-outline" />
-            {quote.isFetching ? <P muted>Pricing with live CoinGecko data…</P> : null}
-            <ErrorText error={quote.error} />
-            {q ? (
-              <>
-                <View className="rounded-2xl bg-slate-950 border border-slate-800 p-4 gap-1">
-                  <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">Each worker gets</Text>
-                  <Text className="text-white text-3xl font-title">{fmtUsd(q.usd)}</Text>
-                  <Text className="text-emerald-400 font-semi">
-                    = {fmtTokens(q.tokensPerSlot)} {health.data.token.symbol} · sellable for {fmtUsd(q.sellableForUsd)}
-                  </Text>
-                </View>
-                <Row label="Live price" value={fmtUsd(q.priceUsd, q.priceUsd < 0.01 ? 8 : 4)} />
-                <Row label="Volatility buffer" value={`${Math.round(q.buffer * 100)}%`} />
-                <Row label={`Escrow deposit (${slotsNum} × slot)`} value={`${fmtTokens(q.totalTokens)} ${health.data.token.symbol ?? ''}`} />
-                <Row label="Max safe payout (≈2% price impact)" value={fmtUsd(q.maxPayoutUsd)} />
-                {!q.withinCap ? <ErrorText error="This pay is more than the pool can absorb. Lower it or split it across more workers." /> : null}
-                {quote.data?.concentration.warn ? (
-                  <View className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 gap-1">
-                    <View className="flex-row items-center gap-2">
-                      <Icon name="warning" size={16} color={colors.amber} />
-                      <Text className="font-title text-amber-300 flex-1">{quote.data.concentration.message}</Text>
-                    </View>
-                    {quote.data.concentration.reasons.map((r) => (
-                      <Text key={r} className="font-body text-sm text-amber-200/80">
-                        • {r}
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-                <Divider />
-                <P muted>Workers are paid tokens worth the dollar price at payout time; anything left over returns to you.</P>
-                <Attribution />
-              </>
+            <Field
+              label="Token mint address"
+              value={mint}
+              onChange={setMint}
+              placeholder="Paste your token's mint address"
+              mono
+            />
+            {TEST_MINT && mint !== TEST_MINT ? (
+              <Pressable
+                onPress={() => setMint(TEST_MINT ?? '')}
+                className="self-start flex-row items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5"
+              >
+                <Icon name="flask" size={13} color={colors.amber} />
+                <Text className="text-amber-300 text-xs font-title">Use the devnet test token</Text>
+              </Pressable>
             ) : null}
+            {health.isFetching ? (
+              <View className="flex-row items-center gap-2">
+                <Icon name="sync" size={14} color={colors.sky} />
+                <P muted>Checking token…</P>
+              </View>
+            ) : null}
+            <ErrorText error={health.error} />
           </Card>
-
-          <Button label="Sign deposit and post" icon="lock-closed" busy={post.isPending} disabled={!canPost} onPress={() => post.mutate()} />
-          <ErrorText error={post.error} />
+          {health.data ? <HealthCard health={health.data} /> : null}
         </>
       ) : null}
+      {step === 1 ? (
+        <Card>
+          <Field label="Title" value={title} onChange={setTitle} placeholder="Put up 10 posters near the café" />
+          <Field
+            label="What to do"
+            value={description}
+            onChange={setDescription}
+            placeholder="Details, and what the photo should show"
+            multiline
+          />
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Field label="Pay per worker (USD)" value={usd} onChange={setUsd} numeric />
+            </View>
+            <View className="flex-1">
+              <Field label="Workers" value={slots} onChange={setSlots} numeric />
+            </View>
+          </View>
+          <Text className="text-xs font-semi uppercase tracking-wider text-slate-400">Deadline</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {DEADLINES.map((d) => (
+              <Pressable
+                key={d.label}
+                onPress={() => setDeadline(d)}
+                className={`px-4 py-2 rounded-full border ${d === deadline ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-950 border-slate-700'}`}
+              >
+                <Text className={d === deadline ? 'text-white font-title' : 'text-slate-300 font-semi'}>{d.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+      {step === 2 ? (
+        <Card>
+          <P muted>Long-press to move the pin.</P>
+          <View className="h-64 rounded-2xl overflow-hidden border border-slate-800">
+            <JobMap markers={markers} center={pin} onLongPress={(lat, lng) => setPin({ lat, lng })} />
+          </View>
+          <Field label="Radius (metres)" value={radius} onChange={setRadius} numeric />
+        </Card>
+      ) : null}
+      {step === 3 && health.data ? (
+        <Card tone={q && !q.withinCap ? 'bad' : quote.data?.concentration.warn ? 'warn' : 'plain'}>
+          {quote.isFetching ? <P muted>Getting live price…</P> : null}
+          <ErrorText error={quote.error} />
+          {q ? (
+            <>
+              <View className="rounded-2xl bg-slate-950 border border-slate-800 p-4 gap-1">
+                <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">Each worker gets</Text>
+                <Text className="text-white text-3xl font-title">{fmtUsd(q.usd)}</Text>
+                <Text className="text-emerald-400 font-semi">
+                  = {fmtTokens(q.tokensPerSlot)} {health.data.token.symbol} · sellable for {fmtUsd(q.sellableForUsd)}
+                </Text>
+              </View>
+              <Row label="Live price" value={fmtUsd(q.priceUsd, q.priceUsd < 0.01 ? 8 : 4)} />
+              <Row label="Volatility buffer" value={`${Math.round(q.buffer * 100)}%`} />
+              <Row
+                label={`Escrow deposit (${slotsNum} × slot)`}
+                value={`${fmtTokens(q.totalTokens)} ${health.data.token.symbol ?? ''}`}
+              />
+              <Row label="Max safe payout (≈2% price impact)" value={fmtUsd(q.maxPayoutUsd)} />
+              {!q.withinCap ? (
+                <ErrorText error="This pay is more than the pool can absorb. Lower it or split it across more workers." />
+              ) : null}
+              {quote.data?.concentration.warn ? (
+                <View className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 gap-1">
+                  <View className="flex-row items-center gap-2">
+                    <Icon name="warning" size={16} color={colors.amber} />
+                    <Text className="font-title text-amber-300 flex-1">{quote.data.concentration.message}</Text>
+                  </View>
+                  {quote.data.concentration.reasons.map((r) => (
+                    <Text key={r} className="font-body text-sm text-amber-200/80">
+                      • {r}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+              <Divider />
+              <P muted>Unused tokens return to you at payout.</P>
+              <Attribution />
+            </>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <View className="flex-row gap-3">
+        {step > 0 ? (
+          <View className="flex-1">
+            <Button label="Back" kind="secondary" onPress={() => setStep(step - 1)} />
+          </View>
+        ) : null}
+        <View className="flex-[2]">
+          {step < 3 ? (
+            <Button label="Next" disabled={!ready[step]} onPress={() => setStep(step + 1)} />
+          ) : (
+            <Button
+              label="Sign and post"
+              icon="lock-closed"
+              busy={post.isPending}
+              disabled={!canPost}
+              onPress={() => post.mutate()}
+            />
+          )}
+        </View>
+      </View>
+      {step === 3 && !account ? <P muted>Connect a wallet on Home to post.</P> : null}
+      <ErrorText error={post.error} />
     </Screen>
   )
 }

@@ -50,19 +50,6 @@ export function P({ children, muted }: { children: ReactNode; muted?: boolean })
   return <Text className={muted ? 'font-body text-sm text-slate-400 leading-5' : 'font-body text-base text-slate-200 leading-6'}>{children}</Text>
 }
 
-/** A numbered step heading, e.g. "1  Your community token". */
-export function Step({ n, title, icon }: { n: number; title: string; icon?: IconName }) {
-  return (
-    <View className="flex-row items-center gap-3">
-      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
-        <Text className="text-white font-title text-sm">{n}</Text>
-      </LinearGradient>
-      <Text className="text-lg font-title text-white flex-1">{title}</Text>
-      {icon ? <Icon name={icon} size={20} color={colors.faint} /> : null}
-    </View>
-  )
-}
-
 type Kind = 'primary' | 'secondary' | 'danger' | 'ghost'
 export function Button({
   label,
