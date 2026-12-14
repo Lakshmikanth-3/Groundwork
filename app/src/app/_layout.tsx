@@ -1,5 +1,10 @@
 import '../global.css'
 
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque'
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif'
+import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono'
+import { SpaceGrotesk_400Regular, SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk'
+import { useFonts } from 'expo-font'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -26,6 +31,15 @@ const theme = {
 }
 
 export default function Layout() {
+  const [loaded, error] = useFonts({
+    BricolageGrotesque_700Bold,
+    InstrumentSerif_400Regular,
+    JetBrainsMono_700Bold,
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_600SemiBold,
+  })
+  if (!loaded && !error) return null
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={theme}>
@@ -38,7 +52,7 @@ export default function Layout() {
                   headerShadowVisible: false,
                   headerStyle: { backgroundColor: colors.bg },
                   headerTintColor: colors.text,
-                  headerTitleStyle: { fontWeight: '800' },
+                  headerTitleStyle: { fontFamily: 'BricolageGrotesque_700Bold' },
                   contentStyle: { backgroundColor: colors.bg },
                 }}
               >

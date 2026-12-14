@@ -54,13 +54,13 @@ export function JobMap({
                         : 'bg-emerald-500'
                 }`}
               >
-                <Text className="text-white font-bold text-xs">{m.label}</Text>
+                <Text className="text-white font-title text-xs">{m.label}</Text>
               </View>
             </Pressable>
           </Marker>
         ))}
       </Map>
-      <Text className="absolute bottom-1 right-2 text-[10px] text-slate-600 bg-white/70 px-1">© OpenStreetMap contributors</Text>
+      <Text className="font-body absolute bottom-1 right-2 text-[10px] text-slate-600 bg-white/70 px-1">© OpenStreetMap contributors</Text>
     </View>
   )
 }

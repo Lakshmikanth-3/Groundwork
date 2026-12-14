@@ -1,2 +1,11 @@
 @import 'tailwindcss';
 @import 'uniwind';
+
+/* Android needs one family per weight, so weights are chosen by family. */
+@theme {
+  --font-display: 'InstrumentSerif_400Regular';
+  --font-title: 'BricolageGrotesque_700Bold';
+  --font-body: 'SpaceGrotesk_400Regular';
+  --font-semi: 'SpaceGrotesk_600SemiBold';
+  --font-num: 'JetBrainsMono_700Bold';
+}

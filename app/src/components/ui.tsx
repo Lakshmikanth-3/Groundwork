@@ -41,13 +41,13 @@ export function Card({ children, tone = 'plain' }: { children: ReactNode; tone?:
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <Text className="text-3xl font-extrabold text-white tracking-tight leading-9">{children}</Text>
+  return <Text className="text-3xl font-title text-white tracking-tight leading-9">{children}</Text>
 }
 export function H2({ children }: { children: ReactNode }) {
-  return <Text className="text-lg font-bold text-white">{children}</Text>
+  return <Text className="text-lg font-title text-white">{children}</Text>
 }
 export function P({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <Text className={muted ? 'text-sm text-slate-400 leading-5' : 'text-base text-slate-200 leading-6'}>{children}</Text>
+  return <Text className={muted ? 'font-body text-sm text-slate-400 leading-5' : 'font-body text-base text-slate-200 leading-6'}>{children}</Text>
 }
 
 /** A numbered step heading, e.g. "1  Your community token". */
@@ -55,9 +55,9 @@ export function Step({ n, title, icon }: { n: number; title: string; icon?: Icon
   return (
     <View className="flex-row items-center gap-3">
       <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
-        <Text className="text-white font-extrabold text-sm">{n}</Text>
+        <Text className="text-white font-title text-sm">{n}</Text>
       </LinearGradient>
-      <Text className="text-lg font-bold text-white flex-1">{title}</Text>
+      <Text className="text-lg font-title text-white flex-1">{title}</Text>
       {icon ? <Icon name={icon} size={20} color={colors.faint} /> : null}
     </View>
   )
@@ -83,7 +83,7 @@ export function Button({
   const inner = (
     <View className="px-5 py-4 items-center flex-row justify-center gap-2">
       {busy ? <ActivityIndicator color="white" /> : icon ? <Icon name={icon} size={18} /> : null}
-      <Text className="font-bold text-base text-white">{label}</Text>
+      <Text className="font-title text-base text-white">{label}</Text>
     </View>
   )
   if (kind === 'primary' || kind === 'danger') {
@@ -120,7 +120,7 @@ export function Pill({ label, tone = 'plain', icon }: { label: string; tone?: To
   return (
     <View className={`flex-row items-center gap-1 self-start px-3 py-1 rounded-full ${bg}`}>
       {icon ? <Icon name={icon} size={12} color={fg} /> : null}
-      <Text style={{ color: fg }} className="text-xs font-bold tracking-wide">
+      <Text style={{ color: fg }} className="text-xs font-title tracking-wide">
         {label}
       </Text>
     </View>
@@ -131,10 +131,10 @@ export function Pill({ label, tone = 'plain', icon }: { label: string; tone?: To
 export function Stat({ label, value, color = colors.text }: { label: string; value: ReactNode; color?: string }) {
   return (
     <View className="flex-1 rounded-2xl bg-slate-800/60 border border-slate-800 p-3 gap-1">
-      <Text style={{ color }} className="text-xl font-extrabold">
+      <Text style={{ color }} className="text-xl font-num">
         {value}
       </Text>
-      <Text className="text-xs text-slate-400">{label}</Text>
+      <Text className="font-body text-xs text-slate-400">{label}</Text>
     </View>
   )
 }
@@ -150,7 +150,7 @@ export function Field(props: {
 }) {
   return (
     <View className="gap-1.5">
-      <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">{props.label}</Text>
+      <Text className="text-xs font-semi uppercase tracking-wider text-slate-400">{props.label}</Text>
       <TextInput
         value={props.value}
         onChangeText={props.onChange}
@@ -160,7 +160,7 @@ export function Field(props: {
         autoCapitalize={props.mono ? 'none' : 'sentences'}
         autoCorrect={!props.mono}
         multiline={props.multiline}
-        className={`rounded-2xl bg-slate-950 border border-slate-700 px-4 py-3.5 text-white text-base ${props.multiline ? 'min-h-24' : ''}`}
+        className={`font-body rounded-2xl bg-slate-950 border border-slate-700 px-4 py-3.5 text-white text-base ${props.multiline ? 'min-h-24' : ''}`}
         style={props.multiline ? { textAlignVertical: 'top' } : undefined}
       />
     </View>
@@ -171,7 +171,7 @@ export function Attribution() {
   return (
     <View className="flex-row items-center justify-center gap-1">
       <Icon name="pulse" size={12} color={colors.faint} />
-      <Text className="text-xs text-slate-500 text-center">{ATTRIBUTION}</Text>
+      <Text className="font-body text-xs text-slate-500 text-center">{ATTRIBUTION}</Text>
     </View>
   )
 }
@@ -181,7 +181,7 @@ export function ErrorText({ error }: { error: unknown }) {
   return (
     <View className="flex-row gap-2 rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3">
       <Icon name="alert-circle" size={18} color={colors.rose} />
-      <Text className="text-rose-300 text-sm flex-1">{formatError(error)}</Text>
+      <Text className="font-body text-rose-300 text-sm flex-1">{formatError(error)}</Text>
     </View>
   )
 }
@@ -189,8 +189,8 @@ export function ErrorText({ error }: { error: unknown }) {
 export function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <View className="flex-row justify-between gap-3 py-0.5">
-      <Text className="text-slate-400 text-sm">{label}</Text>
-      <Text className="text-white text-sm font-semibold text-right flex-shrink">{value}</Text>
+      <Text className="font-body text-slate-400 text-sm">{label}</Text>
+      <Text className="text-white text-sm font-semi text-right flex-shrink">{value}</Text>
     </View>
   )
 }

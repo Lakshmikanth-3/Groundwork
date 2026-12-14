@@ -109,7 +109,7 @@ export default function Post() {
         {TEST_MINT && mint !== TEST_MINT ? (
           <Pressable onPress={() => setMint(TEST_MINT ?? "")} className="self-start flex-row items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5">
             <Icon name="flask" size={13} color={colors.amber} />
-            <Text className="text-amber-300 text-xs font-bold">Use the devnet test token</Text>
+            <Text className="text-amber-300 text-xs font-title">Use the devnet test token</Text>
           </Pressable>
         ) : null}
         {health.isFetching ? (
@@ -136,7 +136,7 @@ export default function Post() {
                 <Field label="Workers" value={slots} onChange={setSlots} numeric />
               </View>
             </View>
-            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">Deadline</Text>
+            <Text className="text-xs font-semi uppercase tracking-wider text-slate-400">Deadline</Text>
             <View className="flex-row flex-wrap gap-2">
               {DEADLINES.map((d) => (
                 <Pressable
@@ -144,7 +144,7 @@ export default function Post() {
                   onPress={() => setDeadline(d)}
                   className={`px-4 py-2 rounded-full border ${d === deadline ? 'bg-emerald-500 border-emerald-400' : 'bg-slate-950 border-slate-700'}`}
                 >
-                  <Text className={d === deadline ? 'text-white font-bold' : 'text-slate-300 font-semibold'}>{d.label}</Text>
+                  <Text className={d === deadline ? 'text-white font-title' : 'text-slate-300 font-semi'}>{d.label}</Text>
                 </Pressable>
               ))}
             </View>
@@ -166,9 +166,9 @@ export default function Post() {
             {q ? (
               <>
                 <View className="rounded-2xl bg-slate-950 border border-slate-800 p-4 gap-1">
-                  <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Each worker gets</Text>
-                  <Text className="text-white text-3xl font-extrabold">{fmtUsd(q.usd)}</Text>
-                  <Text className="text-emerald-400 font-semibold">
+                  <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">Each worker gets</Text>
+                  <Text className="text-white text-3xl font-title">{fmtUsd(q.usd)}</Text>
+                  <Text className="text-emerald-400 font-semi">
                     = {fmtTokens(q.tokensPerSlot)} {health.data.token.symbol} · sellable for {fmtUsd(q.sellableForUsd)}
                   </Text>
                 </View>
@@ -181,10 +181,10 @@ export default function Post() {
                   <View className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 gap-1">
                     <View className="flex-row items-center gap-2">
                       <Icon name="warning" size={16} color={colors.amber} />
-                      <Text className="font-bold text-amber-300 flex-1">{quote.data.concentration.message}</Text>
+                      <Text className="font-title text-amber-300 flex-1">{quote.data.concentration.message}</Text>
                     </View>
                     {quote.data.concentration.reasons.map((r) => (
-                      <Text key={r} className="text-sm text-amber-200/80">
+                      <Text key={r} className="font-body text-sm text-amber-200/80">
                         • {r}
                       </Text>
                     ))}

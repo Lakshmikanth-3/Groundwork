@@ -38,7 +38,7 @@ export default function Check() {
         <View className="flex-row gap-2">
           {EXAMPLES.map((e) => (
             <Pressable key={e.symbol} onPress={() => run(e.mint)} className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 active:bg-slate-800">
-              <Text className="text-slate-200 text-xs font-bold">{e.symbol}</Text>
+              <Text className="text-slate-200 text-xs font-title">{e.symbol}</Text>
             </Pressable>
           ))}
         </View>

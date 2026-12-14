@@ -39,14 +39,14 @@ export default function Home() {
             <View className="w-9 h-9 rounded-xl bg-white/15 items-center justify-center">
               <Icon name="hammer" size={20} />
             </View>
-            <Text className="text-white text-xl font-extrabold tracking-tight">Groundwork</Text>
+            <Text className="text-white text-xl font-title tracking-tight">Groundwork</Text>
           </View>
           <Pill label={NETWORK_LABEL.toUpperCase()} tone={IS_MAINNET ? 'good' : 'warn'} icon="radio-button-on" />
         </View>
-        <Text className="text-white text-[28px] leading-9 font-extrabold tracking-tight">
+        <Text className="text-white text-[28px] leading-9 font-title tracking-tight">
           Real work.{'\n'}Paid in your community&apos;s token.
         </Text>
-        <Text className="text-emerald-100/80 text-sm leading-5">
+        <Text className="font-body text-emerald-100/80 text-sm leading-5">
           Dollar-priced jobs on a map. Prove it with an in-app photo, get paid from a Solana escrow — only in tokens CoinGecko data shows are
           safe and sellable.
         </Text>
@@ -59,8 +59,8 @@ export default function Home() {
               <Icon name="wallet" size={22} color={colors.green} />
             </View>
             <View className="flex-1">
-              <Text className="text-white font-bold text-lg">Connect your wallet</Text>
-              <Text className="text-slate-400 text-sm">Sign in your wallet app via Mobile Wallet Adapter</Text>
+              <Text className="text-white font-title text-lg">Connect your wallet</Text>
+              <Text className="font-body text-slate-400 text-sm">Sign in your wallet app via Mobile Wallet Adapter</Text>
             </View>
           </View>
           <Button label="Connect wallet" icon="flash" busy={wallet.isPending} onPress={() => wallet.mutate(connect)} />
@@ -70,15 +70,15 @@ export default function Home() {
         <>
           <View className="rounded-3xl border border-slate-800 bg-slate-900 p-5 gap-3">
             <View className="flex-row items-center justify-between">
-              <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Your wallet</Text>
+              <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">Your wallet</Text>
               <Pressable onPress={() => wallet.mutate(disconnect)} hitSlop={8} className="flex-row items-center gap-1">
                 <Icon name="log-out-outline" size={14} color={colors.faint} />
-                <Text className="text-slate-500 text-xs font-semibold">Disconnect</Text>
+                <Text className="text-slate-500 text-xs font-semi">Disconnect</Text>
               </Pressable>
             </View>
             <View className="flex-row items-end gap-2">
-              <Text className="text-white text-4xl font-extrabold">{sol === null ? '—' : sol.toFixed(sol < 10 ? 3 : 2)}</Text>
-              <Text className="text-emerald-400 text-lg font-bold mb-1">SOL</Text>
+              <Text className="text-white text-4xl font-title">{sol === null ? '—' : sol.toFixed(sol < 10 ? 3 : 2)}</Text>
+              <Text className="text-emerald-400 text-lg font-title mb-1">SOL</Text>
             </View>
             <AppAddressLink address={account.address} label="Address" />
           </View>
@@ -90,20 +90,20 @@ export default function Home() {
                   <Icon name="flask" size={22} color={colors.amber} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-white font-bold text-base">New on devnet?</Text>
-                  <Text className="text-slate-400 text-xs leading-4">Get devnet SOL for fees and a test community token (priced from BONK) to post a job.</Text>
+                  <Text className="text-white font-title text-base">New on devnet?</Text>
+                  <Text className="font-body text-slate-400 text-xs leading-4">Get devnet SOL for fees and a test community token (priced from BONK) to post a job.</Text>
                 </View>
               </View>
               {faucet.data ? (
                 <View className="flex-row items-center gap-2">
                   <Icon name="checkmark-circle" size={18} color={colors.green} />
-                  <Text className="text-emerald-300 text-sm font-semibold">Test tokens sent to your wallet</Text>
+                  <Text className="text-emerald-300 text-sm font-semi">Test tokens sent to your wallet</Text>
                 </View>
               ) : (
                 <Button label="Get test tokens" kind="secondary" icon="water" busy={faucet.isPending} onPress={() => faucet.mutate()} />
               )}
               {faucet.error ? (
-                <Text className="text-amber-300 text-xs" onPress={() => void openURL(getFaucetUrl(account.address))}>
+                <Text className="font-body text-amber-300 text-xs" onPress={() => void openURL(getFaucetUrl(account.address))}>
                   {String((faucet.error as Error).message)} · tap for faucet.solana.com
                 </Text>
               ) : null}
@@ -117,8 +117,8 @@ export default function Home() {
                     <Icon name={a.icon} size={22} />
                   </LinearGradient>
                   <View className="gap-0.5">
-                    <Text className="text-white font-bold text-base">{a.title}</Text>
-                    <Text className="text-slate-400 text-xs leading-4">{a.sub}</Text>
+                    <Text className="text-white font-title text-base">{a.title}</Text>
+                    <Text className="font-body text-slate-400 text-xs leading-4">{a.sub}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -128,7 +128,7 @@ export default function Home() {
       )}
 
       <View className="rounded-3xl border border-slate-800 p-4 gap-3">
-        <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">How it works</Text>
+        <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">How it works</Text>
         {(
           [
             ['shield-checkmark', colors.sky, 'Token passes CoinGecko safety checks'],
@@ -139,7 +139,7 @@ export default function Home() {
         ).map(([icon, color, text]) => (
           <View key={text} className="flex-row items-center gap-3">
             <Icon name={icon} size={18} color={color} />
-            <Text className="text-slate-300 text-sm flex-1">{text}</Text>
+            <Text className="font-body text-slate-300 text-sm flex-1">{text}</Text>
           </View>
         ))}
       </View>

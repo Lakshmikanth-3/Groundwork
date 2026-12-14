@@ -87,14 +87,14 @@ export default function JobScreen() {
           <Pill label={expired ? 'ENDED' : 'OPEN'} tone={expired ? 'bad' : 'good'} icon={expired ? 'time' : 'radio-button-on'} />
           <Pill label={`${j.slotsTotal - j.slotsTaken} OF ${j.slotsTotal} SLOTS LEFT`} tone="info" icon="people" />
         </View>
-        <Text className="text-white text-2xl font-extrabold leading-8">{meta.data?.title ?? 'Job'}</Text>
+        <Text className="text-white text-2xl font-title leading-8">{meta.data?.title ?? 'Job'}</Text>
         <View className="flex-row items-end gap-2">
-          <Text className="text-white text-4xl font-extrabold">{fmtUsd(usd)}</Text>
-          <Text className="text-emerald-200 font-bold mb-1.5">paid in {sym}</Text>
+          <Text className="text-white text-4xl font-title">{fmtUsd(usd)}</Text>
+          <Text className="text-emerald-200 font-title mb-1.5">paid in {sym}</Text>
         </View>
         <View className="flex-row items-center gap-1.5">
           <Icon name="calendar-outline" size={14} color="#A7F3D0" />
-          <Text className="text-emerald-100/80 text-sm">
+          <Text className="font-body text-emerald-100/80 text-sm">
             {expired ? 'Ended' : 'Due'} {deadline.toLocaleString()}
           </Text>
         </View>
@@ -128,7 +128,7 @@ export default function JobScreen() {
               ) : null}
               {c.status === ClaimStatus.Paid ? (
                 <>
-                  <Text className="text-2xl font-extrabold text-emerald-400">
+                  <Text className="text-2xl font-title text-emerald-400">
                     +{fmtTokens(fromBaseUnits(c.paidTokens, j.decimals))} {sym}
                   </Text>
                   <P muted>
@@ -268,7 +268,7 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
       {proof.flags.map((f) => (
         <View key={f} className="flex-row items-center gap-2">
           <Icon name="warning" size={14} color={colors.amber} />
-          <Text className="text-amber-300 text-sm flex-1">{f}</Text>
+          <Text className="font-body text-amber-300 text-sm flex-1">{f}</Text>
         </View>
       ))}
       <Row label="Status" value={status === undefined ? '…' : ClaimStatus[status]} />
@@ -290,9 +290,9 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
       ) : null}
       {paused ? (
         <Card tone="bad">
-          <Text className="font-bold text-rose-300">Payout paused: the token no longer passes the health check</Text>
+          <Text className="font-title text-rose-300">Payout paused: the token no longer passes the health check</Text>
           {(approveAndPay.error as ApiError).body?.failed?.map((c: { id: string; detail: string }) => (
-            <Text key={c.id} className="text-rose-300 text-sm">
+            <Text key={c.id} className="font-body text-rose-300 text-sm">
               • {c.detail}
             </Text>
           ))}

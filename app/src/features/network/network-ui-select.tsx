@@ -16,7 +16,7 @@ export function NetworkUiSelect() {
             className={`px-5 py-2 rounded-full ${isSelected ? 'bg-white dark:bg-black' : ''}`}
           >
             <Text
-              className={`text-sm font-semibold ${isSelected ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}
+              className={`text-sm font-semi ${isSelected ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}
             >
               {network.label}
             </Text>

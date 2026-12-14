@@ -56,8 +56,8 @@ export default function Poster() {
           <Pressable key={j.job} onPress={() => router.push({ pathname: '/job/[job]', params: { job: j.job } })}>
             <Card tone={c && c.openClaims > 0 ? 'warn' : 'plain'}>
               <View className="flex-row justify-between">
-                <Text className="font-bold text-white flex-1">{j.title}</Text>
-                <Text className="font-bold text-emerald-400">{c ? fmtUsd(Number(c.usdPriceMicro) / 1e6) : ''}</Text>
+                <Text className="font-title text-white flex-1">{j.title}</Text>
+                <Text className="font-title text-emerald-400">{c ? fmtUsd(Number(c.usdPriceMicro) / 1e6) : ''}</Text>
               </View>
               {c && c.openClaims > 0 ? <Pill label={`${c.openClaims} TO REVIEW`} tone="warn" icon="eye" /> : null}
               <P muted>

@@ -21,8 +21,8 @@ export function AppAddressLink({ address, label }: { address: string; label: str
   return (
     <View className="flex-row items-center gap-2">
       <Pressable onPress={() => void copy()} className="flex-row items-center gap-1.5 rounded-full bg-slate-800/80 px-3 py-1.5">
-        <Text className="text-slate-400 text-xs">{label}</Text>
-        <Text className="text-white text-xs font-mono font-semibold">{ellipsify(address)}</Text>
+        <Text className="font-body text-slate-400 text-xs">{label}</Text>
+        <Text className="text-white text-xs font-num font-semi">{ellipsify(address)}</Text>
         <Icon name={copied ? 'checkmark' : 'copy-outline'} size={13} color={copied ? colors.green : colors.muted} />
       </Pressable>
       <Pressable onPress={() => void openURL(getExplorerUrl(`address/${address}`))} hitSlop={8} className="rounded-full bg-slate-800/80 p-1.5">
