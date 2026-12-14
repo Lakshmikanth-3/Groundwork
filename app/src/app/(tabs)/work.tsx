@@ -3,7 +3,8 @@ import * as Location from 'expo-location'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import { FlatList, Image, Pressable, Text, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 import { JobMap, type MapMarker } from '../../components/job-map'
 import { Attribution, ErrorText, P } from '../../components/ui'
 import { api, type JobMeta } from '../../lib/api'
@@ -106,7 +107,11 @@ export default function Work() {
           </View>
         }
         ListFooterComponent={open.length ? <Attribution /> : undefined}
-        renderItem={({ item }) => <JobRow job={item} chainJob={chain.data?.[item.job]} health={health.data?.[item.mint]} />}
+        renderItem={({ item, index }) => (
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(300)}>
+            <JobRow job={item} chainJob={chain.data?.[item.job]} health={health.data?.[item.mint]} />
+          </Animated.View>
+        )}
       />
     </View>
   )
@@ -119,7 +124,8 @@ function JobRow({ job, chainJob, health }: { job: JobMeta; chainJob?: { usdPrice
       onPress={() => router.push({ pathname: '/job/[job]', params: { job: job.job } })}
       className="rounded-3xl bg-slate-900 border border-slate-800 p-4 gap-1.5 active:bg-slate-800"
     >
-      <View className="flex-row justify-between">
+      <View className="flex-row items-center justify-between gap-2">
+        {health?.token.image ? <Image source={{ uri: health.token.image }} style={{ width: 28, height: 28, borderRadius: 14 }} /> : null}
         <Text className="font-title text-base text-white flex-1">{job.title}</Text>
         <Text className="font-title text-emerald-400 text-lg">{fmtUsd(usd)}</Text>
       </View>

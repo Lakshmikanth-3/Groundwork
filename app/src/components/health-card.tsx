@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native'
+import { Image, Text, View } from 'react-native'
 import type { Health } from '../lib/api'
 import { fmtUsd } from '../lib/chain'
 import { colors } from '../lib/theme'
@@ -10,7 +10,8 @@ export function HealthCard({ health }: { health: Health }) {
   const passed = health.checks.filter((c) => c.pass).length
   return (
     <Card tone={health.pass ? 'good' : 'bad'}>
-      <View className="flex-row items-start justify-between gap-3">
+      <View className="flex-row items-center gap-3">
+        {t.image ? <Image source={{ uri: t.image }} style={{ width: 44, height: 44, borderRadius: 22 }} /> : null}
         <View className="flex-1 gap-1">
           <Text className="text-white text-xl font-title">{t.name ?? 'Unknown token'}</Text>
           {t.symbol ? <Text className="text-slate-400 text-sm font-semi">${t.symbol}</Text> : null}
