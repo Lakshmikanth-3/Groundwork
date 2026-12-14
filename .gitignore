@@ -13,3 +13,15 @@ node_modules/
 
 # Backend runtime data (job metadata, photos)
 backend/data/
+
+# Keys, builds and local notes
+*.apk
+*.aab
+*.keystore
+*.jks
+release/
+**/deployer.json
+**/price-signer.json
+**/faucet.json
+*.log
+.claude/
