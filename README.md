@@ -68,7 +68,7 @@ Program **`HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ`** on devnet: [explorer]
 |---|---|
 | `initialize_config` / `update_config` | Price-signer key, maximum price-note age, dispute window |
 | `create_job` | Job PDA (poster, mint, dollar price, tokens per slot, geohash commitment, deadline, slots, proof type) and an escrow vault owned by the PDA; deposits `tokens_per_slot × slots` |
-| `accept_slot` | Claim PDA seeded by `(job, identity)` locks a slot. Identity is the worker's Seeker Genesis Token mint when one is passed (the program checks the worker holds it), otherwise the wallet. |
+| `accept_slot` | Claim PDA seeded by `(job, identity)` locks a slot. Identity is the worker's Seeker Genesis Token mint when one is passed (the program checks the worker holds it and that Solana Mobile minted it), otherwise the wallet. |
 | `submit_claim` | Records the proof photo's SHA-256 and timestamp |
 | `approve` / `dispute` | Poster review |
 | `release_after_timeout` | Anyone can release an unanswered claim once the dispute window passes |
@@ -78,7 +78,7 @@ Program **`HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ`** on devnet: [explorer]
 SPL Token and Token-2022 mints are both supported (`token_interface`).
 
 **Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts), run against devnet). Each refusal is checked by its exact program error:
-escrow deposit · re-priced payout with surplus returned · payout above cap refused (`PayoutAboveCap`) · wrong price signer refused (`WrongPriceSigner`) · stale price note refused (`StalePriceNote`) · note for another job refused (`PriceNoteMismatch`) · settle before approval refused · same Seeker claiming twice, even after moving its SGT to another wallet, refused · SGT the worker does not hold refused (`InvalidIdentity`) · dispute blocks release, and an unanswered claim releases after the window · refund only after the deadline, keeping open claims reserved.
+escrow deposit · re-priced payout with surplus returned · payout above cap refused (`PayoutAboveCap`) · wrong price signer refused (`WrongPriceSigner`) · stale price note refused (`StalePriceNote`) · note for another job refused (`PriceNoteMismatch`) · settle before approval refused · second claim by the same identity refused · self-made token posing as an SGT refused · SGT the worker does not hold refused (`InvalidIdentity`) · dispute blocks release, and an unanswered claim releases after the window · refund only after the deadline, keeping open claims reserved.
 
 Devnet config: dispute window **20 seconds** for the demo (24 hours intended in production), price notes valid for 60 seconds.
 
@@ -114,7 +114,7 @@ cd android && ./gradlew assembleRelease
 - **GPS can be faked.** Proof is layered: an in-app camera photo (no gallery), a one-time code from the server that expires after 15 minutes, distance to the pin, Android's mock-location flag, a timestamp check, and the photo's SHA-256 recorded on-chain in a transaction signed by the worker's wallet. The poster sees all of it and can dispute.
 - **The price note is signed by our backend**, from CoinGecko data. The program trusts that one key (stored in its config) and checks freshness and job binding. It cannot verify the price itself.
 - **Devnet tokens are priced from mainnet tokens** through `MINT_MAP`, so the health check and prices are real, but the escrowed token is a devnet stand-in.
-- **Seeker Genesis Token:** the program supports one claim per SGT mint per job, and the tests cover it. The app does not yet detect a device's SGT, so today each wallet is its own identity. The program checks the worker holds the passed mint, but not that the mint belongs to the SGT collection.
+- **Seeker Genesis Token:** the program allows one claim per SGT mint per job and only accepts mints signed by Solana Mobile's SGT authority. The devnet deployment predates that check until it is upgraded. The app does not yet detect a device's SGT, so today each wallet is its own identity.
 - **Payout cap** is enforced on-chain as "no more than the escrowed slot". The ~2% price-impact limit is applied when the job is priced, from CoinGecko pool liquidity.
 - **Backend storage** (job titles, pins, photos) is a JSON file plus a photo folder. On a host with an ephemeral disk it resets on redeploy; on-chain state does not.
 
