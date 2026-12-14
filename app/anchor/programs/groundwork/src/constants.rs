@@ -7,6 +7,10 @@ pub const JOB_SEED: &[u8] = b"job";
 #[constant]
 pub const CLAIM_SEED: &[u8] = b"claim";
 
+/// Mint authority of every Seeker Genesis Token. Only Solana Mobile can sign for it:
+/// https://docs.solanamobile.com/marketing/engaging-seeker-users
+pub const SGT_MINT_AUTHORITY: Pubkey = pubkey!("GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4");
+
 /// Price notes carry the USD price of one whole token scaled by 1e12,
 /// so tokens worth a fraction of a cent are still priced exactly.
 pub const PRICE_SCALE: u128 = 1_000_000_000_000;

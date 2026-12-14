@@ -171,6 +171,7 @@ pub struct AcceptSlot<'info> {
     )]
     pub claim: Account<'info, Claim>,
     /// The worker's Seeker Genesis Token account, when the worker has one.
+    /// Its mint must then be the first remaining account.
     pub sgt_token_account: Option<InterfaceAccount<'info, TokenAccount>>,
     pub system_program: Program<'info, System>,
 }
@@ -187,6 +188,9 @@ pub fn handle_accept_slot(ctx: Context<AcceptSlot>, identity: Pubkey) -> Result<
             require_keys_eq!(sgt.owner, worker, ErrorCode::InvalidSgtAccount);
             require!(sgt.amount == 1, ErrorCode::InvalidSgtAccount);
             require_keys_eq!(sgt.mint, identity, ErrorCode::InvalidIdentity);
+            // Without this, anyone could mint their own "Seeker" tokens and take every slot.
+            let mint = ctx.remaining_accounts.first().ok_or(ErrorCode::InvalidIdentity)?;
+            require_genuine_sgt(mint, &identity)?;
             true
         }
         None => {
@@ -209,6 +213,19 @@ pub fn handle_accept_slot(ctx: Context<AcceptSlot>, identity: Pubkey) -> Result<
         paid_price_e12: 0,
         bump: ctx.bumps.claim,
     });
+    Ok(())
+}
+
+/// A Token-2022 mint whose mint authority is Solana Mobile's.
+fn require_genuine_sgt(mint: &AccountInfo, identity: &Pubkey) -> Result<()> {
+    require_keys_eq!(*mint.key, *identity, ErrorCode::InvalidIdentity);
+    require_keys_eq!(*mint.owner, anchor_spl::token_2022::ID, ErrorCode::InvalidIdentity);
+    // Mint layout starts with COption<Pubkey> mint_authority: 4-byte tag, then the key.
+    let data = mint.try_borrow_data()?;
+    require!(
+        data.len() >= 36 && data[0..4] == [1, 0, 0, 0] && data[4..36] == SGT_MINT_AUTHORITY.to_bytes(),
+        ErrorCode::InvalidIdentity
+    );
     Ok(())
 }
 

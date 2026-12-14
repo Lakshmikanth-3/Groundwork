@@ -1,4 +1,5 @@
 import {
+  AccountRole,
   address,
   appendTransactionMessageInstructions,
   createDefaultRpcTransport,
@@ -33,7 +34,6 @@ import {
   getInitializeMint2Instruction,
   getMintSize,
   getMintToInstruction,
-  getTransferCheckedInstruction,
   fetchToken,
   TOKEN_PROGRAM_ADDRESS,
 } from '@solana-program/token'
@@ -297,30 +297,22 @@ describe('groundwork', () => {
     await expectFail(send(poster, [await priceNoteIx(priceSigner, job, mint, PRICE_1C, now()), await settleIx(job, claim)]), 'InvalidClaimState')
   })
 
-  it('refuses a second claim by the same Seeker, even from another wallet', async () => {
+  it('refuses a second claim on the same job by the same identity', async () => {
+    const job = await postJob({ slots: 3 })
+    const accept = async () => send(worker, [await getAcceptSlotInstructionAsync({ worker, job, identity: worker.address })])
+    await accept()
+    await expectFail(accept(), 'already in use')
+  })
+
+  // A genuine SGT cannot be minted here (only Solana Mobile can), so the tests cover refusals.
+  it('refuses a self-made token posing as a Seeker Genesis Token', async () => {
     const sgtMint = await createMint(poster, 0)
     const sgtAta = await mintTo(poster, sgtMint, worker.address, 1n)
-    const job = await postJob({ slots: 3 })
-
-    await send(worker, [
-      await getAcceptSlotInstructionAsync({ worker, job, identity: sgtMint, sgtTokenAccount: sgtAta }),
-    ])
-    const [claim] = await findClaimPda({ job, identity: sgtMint })
-    expect((await fetchClaim(rpc, claim)).data.sgtVerified).toBe(true)
-
-    // Same wallet again.
-    await expectFail(send(worker, [await getAcceptSlotInstructionAsync({ worker, job, identity: sgtMint, sgtTokenAccount: sgtAta })]), 'already in use')
-
-    // Move the SGT to a fresh wallet and try again.
-    const wallet2 = await createFundedSigner()
-    const [ata2] = await findAssociatedTokenPda({ mint: sgtMint, owner: wallet2.address, tokenProgram: TOKEN_PROGRAM_ADDRESS })
-    await send(worker, [
-      await getCreateAssociatedTokenIdempotentInstructionAsync({ payer: worker, mint: sgtMint, owner: wallet2.address }),
-      getTransferCheckedInstruction({ source: sgtAta, mint: sgtMint, destination: ata2, authority: worker, amount: 1n, decimals: 0 }),
-    ])
-    await expectFail(send(wallet2, [
-        await getAcceptSlotInstructionAsync({ worker: wallet2, job, identity: sgtMint, sgtTokenAccount: ata2 }),
-      ]), 'already in use')
+    const job = await postJob()
+    const ix = await getAcceptSlotInstructionAsync({ worker, job, identity: sgtMint, sgtTokenAccount: sgtAta })
+    await expectFail(send(worker, [ix]), 'InvalidIdentity')
+    const withMint = { ...ix, accounts: [...ix.accounts!, { address: sgtMint, role: AccountRole.READONLY }] }
+    await expectFail(send(worker, [withMint as Instruction]), 'InvalidIdentity')
   })
 
   it('refuses an SGT identity the worker does not hold', async () => {
