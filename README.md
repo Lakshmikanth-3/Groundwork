@@ -391,7 +391,7 @@ Groundwork/
 | App screens | Run on an Android emulator and in the browser preview |
 | Wallet signing, posting, photo proof, payout on a phone | Not yet tested end to end |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
-| Release APK | Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
+| Release APK | [Download groundwork.apk (v1.0.0)](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
 | Demo video | Not published yet |
 
 ## Run it yourself
@@ -452,6 +452,8 @@ The preview runs the app screens in a browser for looking around and checking to
 - **Backend storage** is a JSON file and a photo folder. A host with a temporary disk resets it on redeploy; on-chain data stays.
 
 ## Release
+
+**[Download the Android APK (v1.0.0, 194 MB)](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk)** or see the [release page](https://github.com/Lakshmikanth-3/Groundwork/releases/tag/v1.0.0).
 
 The release APK is built with EAS (`eas build --platform android --profile preview`, see [app/eas.json](app/eas.json)) and points at the hosted backend above. The demo video is not published yet.
 
