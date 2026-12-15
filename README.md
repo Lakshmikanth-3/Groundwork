@@ -38,6 +38,7 @@
 - [Solana Mobile](#how-solana-mobile-is-used)
 - [Solana program](#how-solana-is-used)
 - [What is in the repository](#what-is-in-the-repository)
+- [Proof on Solana](#proof-on-solana)
 - [Status](#status)
 - [Run it yourself](#run-it-yourself)
 - [Trust model and limits](#trust-model-and-limits)
@@ -432,6 +433,69 @@ Groundwork/
 └── render.yaml             backend hosting setup
 ```
 
+## Proof on Solana
+
+Every link opens Solana Explorer on **devnet**. The transactions were made with the Android app on emulators, except the ruling, which the reviewer signs with a script. Tokens are test tokens with no real value.
+
+### Contract and accounts
+
+| What | Address |
+|---|---|
+| Escrow program | [`HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ`](https://explorer.solana.com/address/HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ?cluster=devnet) |
+| Program config (fee wallet, price signer, dispute window) | [`HhHp…FhNS`](https://explorer.solana.com/address/HhHpJzmeALrSvqf49jhPf7fcEetxdHECV8JoavjrFhNS?cluster=devnet) |
+| Company wallet: receives the 2% fee and reviews disputes | [`8voZ…ZEhv`](https://explorer.solana.com/address/8voZwqnd9z2ELAD86Ma4sao4H4aCA3wx99RZMF2dZEhv?cluster=devnet) |
+| Test token mint | [`EnrJ…FNGY`](https://explorer.solana.com/address/EnrJP4CAaz5xsp8jW86EaLrcGmAqmxMovZ4u1kpnFNGY?cluster=devnet) |
+| Latest program upgrade | [`4w9Enu7S…`](https://explorer.solana.com/tx/4w9Enu7SJTu18dqfGqo5NXQa5FVobgcUZqWD1oK8wFaEbzDfE8YNLJNz3pniYRKMBrF4eCpwvqxyQ5aTBJCtxvCg?cluster=devnet) |
+
+### A $15 job, approved by the poster
+
+Job account: [`5ryw…7UNQ`](https://explorer.solana.com/address/5rywsvUySAZY7eG8ZMVKPUstKFVmZTA1Rtz6qY8q7UNQ?cluster=devnet)
+
+| Step | Who signs | Program instruction | Transaction |
+|---|---|---|---|
+| 1. Post and lock the tokens | Poster | `CreateJob` | [`4EZVCZpY…`](https://explorer.solana.com/tx/4EZVCZpYqSCwfno9o3gEehteQY74N3CakXoNKmrpH8HuLtMmA1BdcWSBm1X6ktxW21ukF8LagjwxvhCxWfATzCZE?cluster=devnet) |
+| 2. Accept | Worker | `AcceptSlot` | [`2FLbsjSf…`](https://explorer.solana.com/tx/2FLbsjSfY7yUJyAVpqWxcaXsWCfMZuHSQkSUn7TX95YzpNAZ3hpJeQF41LhKofoAxKm8HFoeGVgNs5oYY7dSa75P?cluster=devnet) |
+| 3. Submit the photo hash | Worker | `SubmitClaim` | [`39WPWeeU…`](https://explorer.solana.com/tx/39WPWeeUbwGX3qCdy4JcY3QvCCtBzqL3cABhV6S5u3cDDG13Hn4oYUq9AorGy9xnE2ncBfvVzjmPqG79Se1hmr9v?cluster=devnet) |
+| 4. Approve and pay | Poster | `Approve`, `Settle` | [`3T3e4yzi…`](https://explorer.solana.com/tx/3T3e4yziRn8SY21uRM9wab4fBW8BYvncP6zGFcdM8C7nBoNS8qVs3cEzkYBKwdMdshVAHdCtcRAN5ATnTcc6vFya?cluster=devnet) |
+
+Where the 8,819,480 escrowed tokens went in step 4:
+
+| Receiver | Tokens | Value |
+|---|---|---|
+| Worker | 8,146,373 | $14.70 |
+| Company (2%) | 166,253 | $0.30 |
+| Poster (unused buffer) | 506,855 | returned |
+
+### The poster goes silent
+
+| Case | Program instructions | Transaction |
+|---|---|---|
+| $20 job: the worker collects alone, $19.60 to the worker and $0.40 to the company | `ReleaseAfterTimeout`, `Settle` | [`sARXSXj6…`](https://explorer.solana.com/tx/sARXSXj6Nvt9ZSRsCd1sbQ3MpuC7YJx1is5d1zDPXqwecVbjusGN7wUrAos79aPW22Dn51afXXxck1sGXVUugw7?cluster=devnet) |
+
+### The poster disputes good work
+
+Job account: [`CtDD…w5Bj`](https://explorer.solana.com/address/CtDDQ5wEByCDKyH1ZpNS65sWowgo5Yub3zSDoms5w5Bj?cluster=devnet). This ran before the 2% fee was added, so the worker received the full $15.
+
+| Step | Who signs | Program instruction | Transaction |
+|---|---|---|---|
+| 1. Post | Poster | `CreateJob` | [`59XuaaZ6…`](https://explorer.solana.com/tx/59XuaaZ615YCoxFDnFcvt9xrkwgfNiyaBSUBkHvXPX4eb2jiHFpJBXD2HyHnvxjCXnQL1HYsBteqRzEjkCscGd5A?cluster=devnet) |
+| 2. Submit proof | Worker | `SubmitClaim` | [`5DhnP6V7…`](https://explorer.solana.com/tx/5DhnP6V7Pshr7wSixYv6FtTKVc3hagjZj8w8PpcaWH8VR5fcwPq3iF6WZdqRLf8Mr4LR6vcc6CUZx94PU4MuxAd1?cluster=devnet) |
+| 3. Dispute: the tokens stay locked | Poster | `Dispute` | [`3rdzLEa4…`](https://explorer.solana.com/tx/3rdzLEa4KNmcMqepuAA7ke1XJD7ogyZHeCSP9xoEQzabgP9nCSYhhAzRAxZWRnnbLKNEKCpa55KBYvKA4ZZTutab?cluster=devnet) |
+| 4. Rule for the worker | Reviewer | `ResolveDispute` | [`kbi7z8kL…`](https://explorer.solana.com/tx/kbi7z8kL486grgUdr1um9RF6MyHh6wjvUupYWdyPHmYRtRfGXHMSfVEV8KcgoN87KQeBEj4a456TDBnA2zDv1MW?cluster=devnet) |
+| 5. Get paid | Worker | `Settle` | [`hziaPLS8…`](https://explorer.solana.com/tx/hziaPLS8Mgxg5oGMWEzrwECTrHvB9sobtoZcaPd7svq34mxgaiKGAwC7jHfhed9sM4beNyGVhTcAE4oWaLuBfdU?cluster=devnet) |
+
+### Refund after the deadline
+
+The poster took back 8,911,186 unused tokens with `RefundUnclaimed`: [`39HAiaiE…`](https://explorer.solana.com/tx/39HAiaiEVM69B3ZN7Lzt34z23cWDmkXeXHLCWLgFuFhmz2dvoXFEMx6HbGczmH2z3RXfe2NjKZX52AdJSskvLVqH?cluster=devnet)
+
+### Check the APK
+
+The [release APK](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk) is version 1.0.7, 64,209,523 bytes. SHA-256:
+
+```
+55cbe6718d85972c5cfa4ac4fdece6208d479a083f5c5eb6b02aeec16919d281
+```
+
 ## Status
 
 | Part | State |
@@ -439,7 +503,7 @@ Groundwork/
 | Token gate and live quotes | Working against CoinGecko; backend unit tests pass |
 | Program on devnet | Deployed; all 17 tests pass against it |
 | App screens | Run on an Android emulator and in the browser preview |
-| Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/QDdzSWUXhPfwp38dawc5hn5qda3wXyKiRRFoAV41npj?cluster=devnet), [payout transaction](https://explorer.solana.com/tx/QpfYyxH2zdcxt8ksHRjtfeAmdQcnvo1mYUQTNKN8rvhhCCG31Ufk6ib9yPDYC3hH6EbyBzfc93MDuaMCAQS7guV?cluster=devnet)). Also tested in the app: refund, a worker collecting from a silent poster ([transaction](https://explorer.solana.com/tx/2eNSu38yfA8YkueVNDixdSSXzbUKLuPj9ZGU9YZat1gr59wPUbmoBkVqKiYx2AQzABpwgueob5Ug9DfNs6zkNvN2?cluster=devnet)), and a disputed claim that the reviewer ruled on ([ruling](https://explorer.solana.com/tx/kbi7z8kL486grgUdr1um9RF6MyHh6wjvUupYWdyPHmYRtRfGXHMSfVEV8KcgoN87KQeBEj4a456TDBnA2zDv1MW?cluster=devnet), [payout](https://explorer.solana.com/tx/hziaPLS8Mgxg5oGMWEzrwECTrHvB9sobtoZcaPd7svq34mxgaiKGAwC7jHfhed9sM4beNyGVhTcAE4oWaLuBfdU?cluster=devnet)). With the 2% fee, an approved $15 job paid the worker $14.70 and the company $0.30 ([transaction](https://explorer.solana.com/tx/3T3e4yziRn8SY21uRM9wab4fBW8BYvncP6zGFcdM8C7nBoNS8qVs3cEzkYBKwdMdshVAHdCtcRAN5ATnTcc6vFya?cluster=devnet)), and a proof taken 2.7 km from the pin was refused. Not yet tested on a physical phone or Seeker |
+| Wallet signing, posting, photo proof, payout, dispute, refund | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet. Transactions are in [Proof on Solana](#proof-on-solana). A proof taken 2.7 km from the pin was refused. Not yet tested on a physical phone or Seeker |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
 | Release APK | [Download groundwork.apk](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
 | Jobs on the map | 60 demo jobs, titled "Demo: …" in the app, each a different task with its own funded escrow on devnet, in Chennai and other cities worldwide. They were posted by the project's devnet wallet, not by real communities, and nobody is watching to approve proofs on them. After 20 seconds on devnet, **Get paid** lets the worker collect anyway. To see an approval, post your own job and approve it from a second wallet |
