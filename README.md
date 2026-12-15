@@ -460,7 +460,7 @@ The preview runs the app screens in a browser for looking around and checking to
 
 ## Release
 
-**[Download the latest Android APK (194 MB)](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk)** or see the [release page](https://github.com/Lakshmikanth-3/Groundwork/releases/latest).
+**[Download the latest Android APK (64 MB)](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk)** or see the [release page](https://github.com/Lakshmikanth-3/Groundwork/releases/latest).
 
 The release APK is built with EAS (`eas build --platform android --profile preview`, see [app/eas.json](app/eas.json)) and points at the hosted backend above. The demo video is not published yet.
 
