@@ -39,9 +39,10 @@ export default function Work() {
   }, [attempt])
 
   const jobs = useQuery({
-    enabled: !!here,
+    // Without a location, still show every open job instead of an empty screen.
+    enabled: !!here || !!locError,
     queryKey: ['jobs', here?.lat.toFixed(3), here?.lng.toFixed(3)],
-    queryFn: () => api.jobs({ lat: here!.lat, lng: here!.lng, km: 50 }),
+    queryFn: () => api.jobs(here ? { lat: here.lat, lng: here.lng, km: 50 } : {}),
     refetchInterval: 20_000,
   })
   const chain = useJobsOnChain(jobs.data?.jobs.map((j) => j.job) ?? [])
@@ -62,7 +63,7 @@ export default function Work() {
   // Alert when a new job appears nearby while the app is open.
   const seen = useRef<Set<string> | null>(null)
   useEffect(() => {
-    if (!jobs.data) return
+    if (!jobs.data || !here) return
     const ids = new Set(jobs.data.jobs.map((j) => j.job))
     if (seen.current) {
       const fresh = jobs.data.jobs.filter((j) => !seen.current!.has(j.job) && (j.distanceM ?? 0) <= 2000)
@@ -74,7 +75,7 @@ export default function Work() {
       }
     }
     seen.current = ids
-  }, [jobs.data])
+  }, [jobs.data, here])
 
   const markers: MapMarker[] = useMemo(() => {
     const m: MapMarker[] = open.map((j) => {
@@ -97,7 +98,11 @@ export default function Work() {
       <View className="h-[48%]">
         <JobMap
           markers={markers}
-          center={here}
+          center={here ?? (open[0] ? { lat: open[0].lat, lng: open[0].lng } : null)}
+          onLocated={(lat, lng) => {
+            setHere({ lat, lng })
+            setLocError(null)
+          }}
           onPressMarker={(id) => id !== 'me' && router.push({ pathname: '/job/[job]', params: { job: id } })}
         />
       </View>
@@ -110,6 +115,7 @@ export default function Work() {
             {locError ? (
               <View className="gap-2">
                 <ErrorText error={locError} />
+                <P muted>Showing all open jobs until your location is found.</P>
                 <Button
                   label="Try again"
                   kind="secondary"
@@ -123,7 +129,7 @@ export default function Work() {
             ) : null}
             <ErrorText error={jobs.error} />
             {!here && !locError ? <P muted>Finding your location…</P> : null}
-            {here && jobs.data && open.length === 0 ? <P muted>No open jobs within 50 km yet.</P> : null}
+            {jobs.data && open.length === 0 ? <P muted>{here ? 'No open jobs within 50 km yet.' : 'No open jobs yet.'}</P> : null}
           </View>
         }
         ListFooterComponent={open.length ? <Attribution /> : undefined}

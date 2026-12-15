@@ -2,9 +2,10 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef } from 'react'
 import { View } from 'react-native'
+import { MAP_STYLE_URL } from '../lib/map-style'
 import type { MapMarker } from './job-map'
 
-// Browser preview of the native map, with the same OpenStreetMap tiles.
+// Browser preview of the native map, with the same map style.
 const TONES = { good: '#D5E8E2', warn: '#E0A85A', bad: '#FF6A2B', me: '#FFFFFF' }
 
 export function JobMap({
@@ -17,6 +18,7 @@ export function JobMap({
   center: { lat: number; lng: number } | null
   onPressMarker?: (id: string) => void
   onLongPress?: (lat: number, lng: number) => void
+  onLocated?: (lat: number, lng: number) => void
 }) {
   const node = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
@@ -28,22 +30,13 @@ export function JobMap({
   useEffect(() => {
     const m = new maplibregl.Map({
       container: node.current!,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            attribution: '© OpenStreetMap contributors',
-            maxzoom: 19,
-          },
-        },
-        layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-      },
+      style: MAP_STYLE_URL,
+      center: [20, 20],
+      zoom: 1,
     })
     // Right-click stands in for the phone's long press.
     m.on('contextmenu', (e) => handlers.current.onLongPress?.(e.lngLat.lat, e.lngLat.lng))
+    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
     map.current = m
     return () => m.remove()
   }, [])

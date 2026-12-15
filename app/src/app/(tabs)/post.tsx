@@ -201,9 +201,9 @@ export default function Post() {
       ) : null}
       {step === 2 ? (
         <Card>
-          <P muted>Long-press the map to set the pin.</P>
+          <P muted>Zoom in, then long-press the map to set the pin.</P>
           <View className="h-64 rounded-2xl overflow-hidden border border-slate-800">
-            <JobMap markers={markers} center={pin} onLongPress={(lat, lng) => setPin({ lat, lng })} />
+            <JobMap markers={markers} center={pin} onLongPress={(lat, lng) => setPin({ lat, lng })} onLocated={(lat, lng) => setPin({ lat, lng })} />
           </View>
           <Field label="Radius (metres)" value={radius} onChange={setRadius} numeric />
         </Card>

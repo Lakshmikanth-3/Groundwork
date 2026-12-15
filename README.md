@@ -240,7 +240,7 @@ sequenceDiagram
 **Testing with Fake Wallet or an emulator**
 
 - Each transaction takes two taps in Fake Wallet: **Authorize**, then **Send transaction to cluster**. Finish within about a minute, or the transaction expires and the app shows "transactions not submitted". Tap the button again to retry.
-- If **Work** says "Could not find your location" on an emulator, set a location in the emulator's controls, open Google Maps once so the GPS starts, then tap **Try again**.
+- If **Work** says "Could not find your location" on an emulator, set a location in the emulator's controls, then tap **Try again**. Until then, Work lists every open job.
 - The first request after a quiet period can take about 30 seconds while the hosted backend wakes up.
 
 ### First run
@@ -346,7 +346,7 @@ All calls go through the backend ([backend/src/coingecko.js](backend/src/coingec
 - **One signature to approve and pay:** `[approve, Ed25519 price note, settle]`.
 - **In-app camera only**, no gallery.
 - **GPS** tagging, with Android's mock-location flag reported.
-- **Native map** with MapLibre and OpenStreetMap tiles.
+- **Native map** with MapLibre and OpenFreeMap vector tiles (OpenStreetMap data, no API key): streets, places, zoom, 3D view, my location, and directions to the job.
 - **Earnings and history** read from the program's claim accounts.
 - **Nearby-job alerts** while the app is open.
 

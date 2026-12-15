@@ -106,6 +106,14 @@ export default function JobScreen() {
         <Row label="Paid out" value={`${j.slotsPaid} of ${j.slotsTotal}`} />
         <Row label="Proof required" value="In-app photo + one-time code + GPS" />
         {meta.data ? <Row label="Radius" value={`${meta.data.radiusM} m`} /> : null}
+        {meta.data ? (
+          <Button
+            label="Directions"
+            kind="ghost"
+            icon="navigate-outline"
+            onPress={() => void openURL(`https://www.google.com/maps/dir/?api=1&destination=${meta.data!.lat},${meta.data!.lng}`)}
+          />
+        ) : null}
         <Button label="View escrow on Solana Explorer" kind="ghost" icon="open-outline" onPress={() => void openURL(getExplorerUrl(`address/${job}`))} />
       </Card>
 
