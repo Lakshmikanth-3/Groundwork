@@ -17,7 +17,9 @@ export const NETWORK_LABEL = IS_MAINNET ? 'Mainnet' : 'Devnet'
 // Mainnet needs a real RPC provider; the public endpoint rate-limits hard.
 export const RPC_URL: string | undefined = extra.rpcUrl || undefined
 
-export const ATTRIBUTION = 'Data by CoinGecko API'
+// Wording and link from https://brand.coingecko.com/resources/attribution-guide
+export const ATTRIBUTION = 'Powered by CoinGecko API'
+export const ATTRIBUTION_URL = 'https://www.coingecko.com/en/api/'
 
 // Devnet only: a test community token from the backend faucet, priced from BONK on mainnet (backend MINT_MAP).
 export const TEST_MINT: string | undefined = IS_MAINNET ? undefined : extra.testMint

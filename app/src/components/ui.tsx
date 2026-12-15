@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { LinearGradient } from 'expo-linear-gradient'
+import { openURL } from 'expo-linking'
 import type { ComponentProps, ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ATTRIBUTION } from '../lib/config'
+import { ATTRIBUTION, ATTRIBUTION_URL } from '../lib/config'
 import { colors, gradients } from '../lib/theme'
 import { formatError } from '../utils/format-error'
 
@@ -172,10 +173,16 @@ export function Field(props: {
 
 export function Attribution() {
   return (
-    <View className="flex-row items-center justify-center gap-1">
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={ATTRIBUTION}
+      onPress={() => void openURL(ATTRIBUTION_URL)}
+      hitSlop={12}
+      className="flex-row items-center justify-center gap-1 self-center"
+    >
       <Icon name="pulse" size={12} color={colors.faint} />
-      <Text className="font-body text-xs text-slate-500 text-center">{ATTRIBUTION}</Text>
-    </View>
+      <Text className="font-body text-xs text-slate-400 text-center underline">{ATTRIBUTION}</Text>
+    </Pressable>
   )
 }
 
