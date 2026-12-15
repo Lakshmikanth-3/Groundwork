@@ -2,7 +2,7 @@ import express from 'express'
 import { createHash, randomInt } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { CoinGeckoError, createCoinGecko } from './coingecko.js'
-import { concentrationWarning, evaluateHealth, quoteJob, topPools, volatilityBuffer } from './analysis.js'
+import { concentrationWarning, evaluateHealth, labelStandIn, quoteJob, topPools, volatilityBuffer } from './analysis.js'
 import { decodeJob, getAccountData, isAddress, loadSigner, priceNoteMessage, toPriceE12 } from './solana.js'
 import { createStore } from './store.js'
 import { createFaucet } from './faucet.js'
@@ -65,7 +65,8 @@ const ATTRIBUTION = 'Data by CoinGecko API'
 async function healthFor(mint) {
   const ref = reference(mint)
   const [info, tokenData] = await Promise.all([cg.tokenInfo(ref), cg.tokenWithPools(ref)])
-  return { ref, info, tokenData, health: evaluateHealth(info, tokenData) }
+  const health = evaluateHealth(info, tokenData)
+  return { ref, info, tokenData, health: ref === mint ? health : labelStandIn(health) }
 }
 
 app.get('/', (_req, res) =>

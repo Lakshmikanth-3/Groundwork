@@ -112,6 +112,19 @@ export function evaluateHealth(info, tokenData) {
   }
 }
 
+/**
+ * A devnet test mint borrows a mainnet token's data. Say so on the card, so nobody
+ * reads the verdict as being about the test token itself.
+ */
+export function labelStandIn(health) {
+  const source = health.token.symbol ?? 'the reference token'
+  return {
+    ...health,
+    checks: health.checks.map((c) => ({ ...c, detail: `${source} data: ${c.detail}` })),
+    token: { ...health.token, name: `Test token (uses ${source} data)`, symbol: 'TEST', image: null },
+  }
+}
+
 /** Pools from `?include=top_pools`, deepest first. */
 export function topPools(tokenData) {
   return (tokenData?.included ?? [])

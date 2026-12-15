@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPublicKey, verify } from 'node:crypto'
 import { readFileSync, existsSync } from 'node:fs'
-import { concentrationWarning, evaluateHealth, maxPayoutUsd, quoteJob, sellValueUsd, volatilityBuffer } from '../src/analysis.js'
+import { concentrationWarning, evaluateHealth, labelStandIn, maxPayoutUsd, quoteJob, sellValueUsd, volatilityBuffer } from '../src/analysis.js'
 import { base58Decode, base58Encode, decodeJob, loadSigner, priceNoteMessage, toPriceE12 } from '../src/solana.js'
 
 // Shapes follow the documented CoinGecko responses.
@@ -109,4 +109,15 @@ test('decodes a Job account', () => {
   assert.equal(j.jobId, 7n)
   assert.equal(j.usdPriceMicro, 15_000_000n)
   assert.equal(j.slotsTotal, 3)
+})
+
+test('a devnet test mint is labelled as a stand-in and keeps the verdict', () => {
+  const real = evaluateHealth(healthy, pools)
+  const r = labelStandIn(real)
+  assert.equal(r.pass, real.pass)
+  assert.equal(r.token.symbol, 'TEST')
+  assert.match(r.token.name, /^Test token \(uses GOOD data\)$/)
+  assert.equal(r.token.priceUsd, real.token.priceUsd)
+  assert.ok(r.checks.every((c) => c.detail.startsWith('GOOD data: ')))
+  assert.equal(real.token.symbol, 'GOOD')
 })

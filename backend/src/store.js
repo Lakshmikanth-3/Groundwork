@@ -11,7 +11,7 @@ export function createStore(dir) {
 
   // Demo jobs already escrowed on devnet. Free hosts wipe the disk on restart, so they ship with the code.
   const seed = new URL('../seed/jobs.json', import.meta.url)
-  if (existsSync(seed)) for (const { geohash, geoSalt, ...j } of JSON.parse(readFileSync(seed, 'utf8'))) db.jobs[j.job] ??= j
+  if (existsSync(seed)) for (const { geohash, geoSalt, ...j } of JSON.parse(readFileSync(seed, 'utf8'))) db.jobs[j.job] = { ...j, title: `Demo: ${j.title}`, tokenSymbol: 'TEST' }
 
   const save = () => {
     writeFileSync(file + '.tmp', JSON.stringify(db))

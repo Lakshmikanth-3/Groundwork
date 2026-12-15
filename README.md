@@ -399,7 +399,7 @@ Groundwork/
 | Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/QDdzSWUXhPfwp38dawc5hn5qda3wXyKiRRFoAV41npj?cluster=devnet), [payout transaction](https://explorer.solana.com/tx/QpfYyxH2zdcxt8ksHRjtfeAmdQcnvo1mYUQTNKN8rvhhCCG31Ufk6ib9yPDYC3hH6EbyBzfc93MDuaMCAQS7guV?cluster=devnet)). Not yet tested on a physical phone or Seeker, and the Dispute and Refund buttons have not been tested in the app |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
 | Release APK | [Download groundwork.apk](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
-| Jobs on the map | 60 demo jobs, each a different task with its own funded escrow on devnet, in Chennai and other cities worldwide. They were posted by the project's devnet wallet, not by real communities, and nobody is watching to approve proofs on them. To see a payout, post your own job and approve it from a second wallet |
+| Jobs on the map | 60 demo jobs, titled "Demo: …" in the app, each a different task with its own funded escrow on devnet, in Chennai and other cities worldwide. They were posted by the project's devnet wallet, not by real communities, and nobody is watching to approve proofs on them. To see a payout, post your own job and approve it from a second wallet |
 | Demo video | Not published yet |
 
 ## Run it yourself
@@ -454,7 +454,7 @@ The preview runs the app screens in a browser for looking around and checking to
 
 - **GPS can be faked.** Proof is layered: in-app photo, one-time code (15 minutes), distance to the pin, mock-location flag, timestamp and the photo hash signed on-chain. The poster sees it all and can dispute.
 - **The price note is signed by the backend.** The program trusts that one key and checks freshness and job binding. It cannot verify the price itself.
-- **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in. The safety card for the test token describes BONK: our faucet can still mint the test token itself.
+- **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in. The app names it "Test token (uses Bonk data)", with the symbol TEST. The safety card for the test token describes BONK: our faucet can still mint the test token itself.
 - **Seeker identity:** the app does not yet read a device's Genesis Token, so each wallet is its own identity.
 - **Payout cap** on-chain is the escrowed slot. The 2% price-impact limit is applied when the job is priced.
 - **Backend storage** is a JSON file and a photo folder. A host with a temporary disk, such as the free Render plan used here, resets it on redeploy or after it sleeps, so titles, pins and photos of newly posted jobs can disappear. On-chain data stays, and the 60 demo jobs reload from [backend/seed/jobs.json](backend/seed/jobs.json).
