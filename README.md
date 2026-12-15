@@ -20,6 +20,8 @@
   <img src="docs/screenshots/post.png" width="250" alt="Review step: a $15 job pays the worker $14.70 and the platform $0.30">
 </p>
 
+<p align="center"><a href="https://youtu.be/UGRrFrb1iWA"><b>Watch the demo video</b></a> &nbsp;·&nbsp; <a href="https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk"><b>Download the APK</b></a></p>
+
 <p align="center"><sub>App screens from the release APK on an Android emulator.</sub></p>
 
 ---
@@ -507,7 +509,7 @@ The [release APK](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/d
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
 | Release APK | [Download groundwork.apk](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
 | Jobs on the map | 60 demo jobs, titled "Demo: …" in the app, each a different task with its own funded escrow on devnet, in Chennai and other cities worldwide. They were posted by the project's devnet wallet, not by real communities, and nobody is watching to approve proofs on them. After 20 seconds on devnet, **Get paid** lets the worker collect anyway. To see an approval, post your own job and approve it from a second wallet |
-| Demo video | Not published yet |
+| Demo video | [Watch on YouTube](https://youtu.be/UGRrFrb1iWA) (2:15). Recorded on Android emulators with Fake Wallet on devnet. The narration is an AI clone of a team member's own voice |
 
 ## Run it yourself
 
@@ -573,7 +575,7 @@ The preview runs the app screens in a browser for looking around and checking to
 
 **[Download the latest Android APK (64 MB)](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk)** or see the [release page](https://github.com/Lakshmikanth-3/Groundwork/releases/latest).
 
-The release APK is built with EAS (`eas build --platform android --profile preview`, see [app/eas.json](app/eas.json)) and points at the hosted backend above. The demo video is not published yet.
+The release APK is built with EAS (`eas build --platform android --profile preview`, see [app/eas.json](app/eas.json)) and points at the hosted backend above. [Watch the demo video](https://youtu.be/UGRrFrb1iWA).
 
 ## Built from 1 Dec 2026
 
