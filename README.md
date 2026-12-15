@@ -11,10 +11,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="250" alt="Home screen">
-  <img src="docs/screenshots/token-gate.png" width="250" alt="USDC blocked by the token gate">
-  <img src="docs/screenshots/cost-preview.png" width="250" alt="Cost preview with a live price">
+  <img src="docs/screenshots/landing.png" width="860" alt="Groundwork landing page: the logo in 3D over a map with job pins and token coins">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="250" alt="Home screen with the four steps of a job">
+  <img src="docs/screenshots/token-gate.png" width="250" alt="USDC blocked by the token check">
+  <img src="docs/screenshots/post.png" width="250" alt="First step of posting a job">
+</p>
+
+<p align="center"><sub>App screens as rendered by the browser preview.</sub></p>
 
 ---
 
@@ -31,6 +37,8 @@
 - [CoinGecko API](#how-coingecko-api-is-used)
 - [Solana Mobile](#how-solana-mobile-is-used)
 - [Solana program](#how-solana-is-used)
+- [What is in the repository](#what-is-in-the-repository)
+- [Status](#status)
 - [Run it yourself](#run-it-yourself)
 - [Trust model and limits](#trust-model-and-limits)
 
@@ -55,6 +63,30 @@ Before a token can pay for anything, it has to pass a safety check built on Coin
       │                   SOLANA ESCROW                       │
       │     only accepts tokens that pass the safety gate     │
       └───────────────────────────────────────────────────────┘
+```
+
+### One job, start to finish
+
+A meetup organiser in Chennai holds a community token. They need 10 posters up before Saturday.
+
+1. They check the token. It passes all seven checks.
+2. They post "Put up a poster near the café", $3 each, 10 workers, with a pin and a 200 m radius. Tokens worth $30 plus a safety buffer go into escrow.
+3. A student nearby sees the pin, accepts, walks over, puts the poster up and photographs it in the app. A one-time code and their location go with the photo.
+4. The organiser sees the photo and approves. The student receives $3 of the token at that minute's price, in the same transaction.
+5. Slots nobody took are refunded after the deadline.
+
+### Who it is for
+
+| You are | You get |
+|---|---|
+| A token community | Real tasks done on the ground, paid from your own treasury |
+| A worker with an Android phone | Paid work nearby, in a token that has passed a sell-ability check |
+| A token holder | A use for the token beyond trading |
+
+```
+   treasury tokens ──▶ real jobs ──▶ workers hold the token ──▶ more people
+        ▲                                                       know the
+        └───────────── stronger community ◀─────────────────────  project
 ```
 
 ## The problem
@@ -239,6 +271,20 @@ sequenceDiagram
 
 Open **Check**, paste a mint or tap BONK, WIF, JUP or USDC. USDC is blocked because its issuer can still mint and freeze.
 
+### What each side sees
+
+```
+  POSTER                              WORKER
+  ──────                              ──────
+  Check token ......... pass?         Work map ............ pins near me
+  Job, pay, place                     Job screen .......... pay + token safety
+  Sign deposit  ──────────────────▶   Accept (sign)
+                                      Camera + code + GPS
+  Review photo  ◀──────────────────   Submit (sign)
+  Approve and pay ────────────────▶   Tokens arrive
+  Refund leftovers                    Earnings on Home
+```
+
 ## The token gate
 
 ```
@@ -322,6 +368,30 @@ The source now accepts a Seeker Genesis Token only when Solana Mobile minted it.
 
 Devnet settings: dispute window 20 seconds (24 hours intended in production), price notes valid for 60 seconds.
 
+## What is in the repository
+
+```
+Groundwork/
+├── app/                    Expo / React Native Android app
+│   ├── src/app/            screens: Home, Work, Post, My jobs, Check, Job, Camera
+│   ├── src/lib/            chain reads, signing, backend calls, location
+│   └── anchor/             Solana program (Rust) and its tests
+├── backend/                Express: CoinGecko proxy, token gate, price signer, faucet
+├── landing/                website with the 3D hero, and the browser preview server
+├── docs/screenshots/       images used in this file
+└── render.yaml             backend hosting setup
+```
+
+## Status
+
+| Part | State |
+|---|---|
+| Token gate and live quotes | Working against CoinGecko; backend unit tests pass |
+| Program on devnet | Deployed; the newest Seeker token check is not deployed or tested yet |
+| App screens | Run on an Android emulator and in the browser preview |
+| Wallet signing, posting, photo proof, payout on a phone | Not yet tested end to end |
+| Hosted backend, release APK, demo video | Not published yet |
+
 ## Run it yourself
 
 Requirements: Node 20+, Android SDK, JDK 17. For the program: Rust, Solana CLI, Anchor 1.x.
@@ -357,6 +427,8 @@ On Windows, keep the Android SDK and project on paths without spaces, and keep p
 [backend/.env.example](backend/.env.example) lists every setting. `MINT_MAP` prices a devnet test mint from a mainnet token, because CoinGecko indexes mainnet while the escrow runs on devnet.
 
 ## Landing page and browser preview
+
+The website has a three.js scene built from the logo: job pins on a map, community tokens circling it and a blocked token kept outside. It loads three.js and fonts from a CDN, so it needs a network connection.
 
 ```bash
 cd app
