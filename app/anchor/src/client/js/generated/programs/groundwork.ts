@@ -54,6 +54,7 @@ import {
   getInitializeConfigInstructionAsync,
   getRefundUnclaimedInstructionAsync,
   getReleaseAfterTimeoutInstructionAsync,
+  getResolveDisputeInstructionAsync,
   getSettleInstructionAsync,
   getSubmitClaimInstruction,
   getUpdateConfigInstructionAsync,
@@ -64,6 +65,7 @@ import {
   parseInitializeConfigInstruction,
   parseRefundUnclaimedInstruction,
   parseReleaseAfterTimeoutInstruction,
+  parseResolveDisputeInstruction,
   parseSettleInstruction,
   parseSubmitClaimInstruction,
   parseUpdateConfigInstruction,
@@ -79,11 +81,13 @@ import {
   type ParsedInitializeConfigInstruction,
   type ParsedRefundUnclaimedInstruction,
   type ParsedReleaseAfterTimeoutInstruction,
+  type ParsedResolveDisputeInstruction,
   type ParsedSettleInstruction,
   type ParsedSubmitClaimInstruction,
   type ParsedUpdateConfigInstruction,
   type RefundUnclaimedAsyncInput,
   type ReleaseAfterTimeoutAsyncInput,
+  type ResolveDisputeAsyncInput,
   type SettleAsyncInput,
   type SubmitClaimInput,
   type UpdateConfigAsyncInput,
@@ -137,11 +141,21 @@ export function identifyGroundworkAccount(
 }
 
 export enum GroundworkEvent {
+  DisputeResolved,
   Settled,
 }
 
 export function identifyGroundworkEvent(event: { data: ReadonlyUint8Array } | ReadonlyUint8Array): GroundworkEvent {
   const data = 'data' in event ? event.data : event
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([121, 64, 249, 153, 139, 128, 236, 187])),
+      0,
+    )
+  ) {
+    return GroundworkEvent.DisputeResolved
+  }
   if (
     containsBytes(
       data,
@@ -162,6 +176,7 @@ export enum GroundworkInstruction {
   InitializeConfig,
   RefundUnclaimed,
   ReleaseAfterTimeout,
+  ResolveDispute,
   Settle,
   SubmitClaim,
   UpdateConfig,
@@ -237,6 +252,15 @@ export function identifyGroundworkInstruction(
   if (
     containsBytes(
       data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([231, 6, 202, 6, 96, 103, 12, 230])),
+      0,
+    )
+  ) {
+    return GroundworkInstruction.ResolveDispute
+  }
+  if (
+    containsBytes(
+      data,
       fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([175, 42, 185, 87, 144, 131, 102, 212])),
       0,
     )
@@ -275,6 +299,7 @@ export type ParsedGroundworkInstruction<TProgram extends string = 'HDkSieR23f8uR
   | ({ instructionType: GroundworkInstruction.InitializeConfig } & ParsedInitializeConfigInstruction<TProgram>)
   | ({ instructionType: GroundworkInstruction.RefundUnclaimed } & ParsedRefundUnclaimedInstruction<TProgram>)
   | ({ instructionType: GroundworkInstruction.ReleaseAfterTimeout } & ParsedReleaseAfterTimeoutInstruction<TProgram>)
+  | ({ instructionType: GroundworkInstruction.ResolveDispute } & ParsedResolveDisputeInstruction<TProgram>)
   | ({ instructionType: GroundworkInstruction.Settle } & ParsedSettleInstruction<TProgram>)
   | ({ instructionType: GroundworkInstruction.SubmitClaim } & ParsedSubmitClaimInstruction<TProgram>)
   | ({ instructionType: GroundworkInstruction.UpdateConfig } & ParsedUpdateConfigInstruction<TProgram>)
@@ -317,6 +342,10 @@ export function parseGroundworkInstruction<TProgram extends string>(
         instructionType: GroundworkInstruction.ReleaseAfterTimeout,
         ...parseReleaseAfterTimeoutInstruction(instruction),
       }
+    }
+    case GroundworkInstruction.ResolveDispute: {
+      assertIsInstructionWithAccounts(instruction)
+      return { instructionType: GroundworkInstruction.ResolveDispute, ...parseResolveDisputeInstruction(instruction) }
     }
     case GroundworkInstruction.Settle: {
       assertIsInstructionWithAccounts(instruction)
@@ -382,6 +411,10 @@ export type GroundworkPluginInstructions = {
     input: ReleaseAfterTimeoutAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getReleaseAfterTimeoutInstructionAsync> & SelfPlanAndSendFunctions
+  resolveDispute: (
+    input: ResolveDisputeAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getResolveDisputeInstructionAsync> & SelfPlanAndSendFunctions
   settle: (
     input: MakeOptional<SettleAsyncInput, 'payer'>,
     config?: { programAddress?: Address | HasAddress },
@@ -459,6 +492,13 @@ export function groundworkProgram(config: { programAddress?: Address | HasAddres
             addSelfPlanAndSendFunctions(
               client,
               getReleaseAfterTimeoutInstructionAsync(input, {
+                programAddress: instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          resolveDispute: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getResolveDisputeInstructionAsync(input, {
                 programAddress: instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),

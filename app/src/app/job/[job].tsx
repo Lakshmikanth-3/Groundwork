@@ -2,19 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { openURL } from 'expo-linking'
 import { Image, Text, View } from 'react-native'
-import { address } from '@solana/kit'
+import { address, type Address } from '@solana/kit'
 import { findAssociatedTokenPda } from '@solana-program/token'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import {
   ClaimStatus,
+  fetchConfig,
   fetchMaybeClaim,
   findClaimPda,
+  findConfigPda,
   getAcceptSlotInstructionAsync,
   getApproveInstruction,
   getDisputeInstruction,
   getRefundUnclaimedInstructionAsync,
   getReleaseAfterTimeoutInstructionAsync,
   getSettleInstructionAsync,
+  type Claim,
 } from '@project/anchor'
 import { HealthCard } from '../../components/health-card'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -34,7 +37,15 @@ const STATUS: Record<ClaimStatus, string> = {
   [ClaimStatus.Approved]: 'Approved — payout pending',
   [ClaimStatus.Disputed]: 'Disputed by the poster',
   [ClaimStatus.Paid]: 'Paid',
+  [ClaimStatus.UnderReview]: 'Disputed by the poster. Your pay stays locked while a reviewer checks the proof.',
+  [ClaimStatus.Rejected]: 'The reviewer checked the proof and sided with the poster',
 }
+
+/** Dispute windows the reviewer gets before the worker can be paid anyway (REVIEW_WINDOWS in the program). */
+const REVIEW_WINDOWS = 7
+
+const fmtWait = (secs: number) =>
+  secs < 120 ? `${secs} s` : secs < 7200 ? `${Math.ceil(secs / 60)} min` : `${Math.ceil(secs / 3600)} h`
 
 export default function JobScreen() {
   const { job } = useLocalSearchParams<{ job: string }>()
@@ -134,6 +145,7 @@ export default function JobScreen() {
                   onPress={() => router.push({ pathname: '/capture', params: { job, claim: claim.data!.address } })}
                 />
               ) : null}
+              <GetPaid job={job} poster={j.poster} mint={j.mint} claimAddress={claim.data!.address} claim={c} onDone={refresh} />
               {c.status === ClaimStatus.Paid ? (
                 <>
                   <Text className="text-2xl font-title text-emerald-400">
@@ -170,6 +182,66 @@ export default function JobScreen() {
         </Card>
       )}
     </Screen>
+  )
+}
+
+/** Lets the worker collect without the poster: after approval, or once the poster (or reviewer) ran out of time. */
+function GetPaid({
+  job,
+  poster,
+  mint,
+  claimAddress,
+  claim,
+  onDone,
+}: {
+  job: string
+  poster: Address
+  mint: Address
+  claimAddress: Address
+  claim: Claim
+  onDone: () => void
+}) {
+  const { client } = useMobileWallet()
+  const send = useSendInstructions()
+  const now = useNow(2_000)
+  const approved = claim.status === ClaimStatus.Approved
+  const waiting = claim.status === ClaimStatus.Submitted || claim.status === ClaimStatus.UnderReview
+  const config = useQuery({
+    enabled: waiting,
+    queryKey: ['config'],
+    queryFn: async () => (await fetchConfig(client.rpc, (await findConfigPda())[0])).data,
+  })
+  // One signature: [release, Ed25519 price note, settle].
+  const collect = useMutation({
+    mutationFn: async () => {
+      const note = await api.priceNote(job)
+      const { tokenProgram } = await getMintInfo(client.rpc, mint)
+      return send(async (worker) => [
+        ...(approved ? [] : [await getReleaseAfterTimeoutInstructionAsync({ job: address(job), claim: claimAddress })]),
+        priceNoteInstruction(note),
+        await getSettleInstructionAsync({ payer: worker, job: address(job), claim: claimAddress, mint, worker: worker.address, poster, tokenProgram }),
+      ])
+    },
+    onSettled: onDone,
+  })
+  if (!approved && !(waiting && config.data)) return <ErrorText error={config.error} />
+
+  const review = claim.status === ClaimStatus.UnderReview
+  const wait = approved ? 0 : Number(config.data!.disputeWindowSecs) * (review ? REVIEW_WINDOWS : 1)
+  // A few spare seconds, because the chain clock can run behind the phone.
+  const left = approved ? 0 : Math.ceil(Number(claim.submittedAt) + wait + 5 - now / 1000)
+  return (
+    <>
+      <P muted>
+        {approved
+          ? 'You can collect your pay now.'
+          : left > 0
+            ? `If the ${review ? 'reviewer' : 'poster'} does not answer, you can collect your pay in ${fmtWait(left)}.`
+            : `The ${review ? 'reviewer' : 'poster'} did not answer in time, so you can collect your pay yourself.`}
+      </P>
+      <Button label="Get paid" icon="cash" busy={collect.isPending} disabled={left > 0} onPress={() => collect.mutate()} />
+      <ErrorText error={collect.error} />
+    </>
   )
 }
 
@@ -279,7 +351,11 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
           <Text className="font-body text-amber-300 text-sm flex-1">{f}</Text>
         </View>
       ))}
-      <Row label="Status" value={status === undefined ? '…' : ClaimStatus[status]} />
+      <Row label="Status" value={status === undefined ? '…' : status === ClaimStatus.UnderReview ? 'Under review' : ClaimStatus[status]} />
+      {status === ClaimStatus.UnderReview ? (
+        <P muted>A reviewer is checking this proof. The tokens stay locked until they decide. With no decision in time, the worker is paid.</P>
+      ) : null}
+      {status === ClaimStatus.Rejected ? <P muted>The reviewer sided with you. These tokens come back with “Refund unclaimed” after the deadline.</P> : null}
       {status === ClaimStatus.Submitted || status === ClaimStatus.Approved ? (
         <View className="gap-2">
           <Button
@@ -291,6 +367,7 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
           {status === ClaimStatus.Submitted ? (
             <>
               <Button label="Dispute" kind="danger" busy={dispute.isPending} onPress={() => dispute.mutate()} />
+              <P muted>A dispute does not cancel the pay. It locks the tokens until a reviewer checks the proof.</P>
               <Button label="Release (dispute window passed)" kind="secondary" busy={release.isPending} onPress={() => release.mutate()} />
             </>
           ) : null}

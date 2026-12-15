@@ -99,7 +99,7 @@ A meetup organiser in Chennai holds a community token. They need 10 posters up b
 |---|---|---|---|
 | Pays for | Doing a job | Visiting a location | Bounties |
 | Paid in | The community's own token | Rewards | SOL |
-| Who approves | The poster, or a timeout with no dispute | — | Pump.fun's team |
+| Who approves | The poster, a timeout if they stay silent, or a reviewer if they dispute | — | Pump.fun's team |
 | Checks the paying token | Yes, before posting and again at payout | No | No |
 | Dollar-priced | Yes, with surplus returned to the poster | — | — |
 
@@ -215,18 +215,37 @@ sequenceDiagram
 ### Life of a claim
 
 ```
-                  accept_slot            submit_claim
-     (open slot) ───────────▶ ACCEPTED ───────────────▶ SUBMITTED
-                                                        │   │   │
-                                   approve ─────────────┘   │   └── dispute
-                                      or release after      │          │
-                                      the window            │          ▼
-                                          ▼                 │       DISPUTED
-                                       APPROVED ◀───────────┘
-                                          │ settle
-                                          ▼
-                                         PAID
+             accept_slot          submit_claim
+ (open slot) ───────────▶ ACCEPTED ───────────▶ SUBMITTED
+                                                 │     │
+                    poster approves, or stays ───┘     └─── poster disputes
+                    silent past the window                        │
+                            │                                     ▼
+                            │   reviewer sides with worker,  UNDER REVIEW
+                            ▼   or gives no ruling in time   (tokens locked)
+                         APPROVED ◀───────────────────────────────┤
+                            │ settle                              │ reviewer sides
+                            ▼                                     ▼ with poster
+                          PAID                                 REJECTED ──▶ refund
 ```
+
+### If the poster does not pay
+
+| The poster… | What happens | Devnet wait | Planned wait |
+|---|---|---|---|
+| says nothing | The worker taps **Get paid** and collects without the poster | 20 seconds | 24 hours |
+| disputes good work | The tokens stay locked. The poster cannot refund them, and a reviewer compares the photo, its on-chain hash, the place and the time with the job | — | — |
+| disputes, and the reviewer never rules | The worker taps **Get paid** | 140 seconds | 7 days |
+
+So a dispute alone never returns the money. Only a ruling for the poster does.
+
+**Who reviews today:** the project's admin key, using [review-dispute.mjs](backend/scripts/review-dispute.mjs). This is a trusted platform reviewer, as on freelance sites, not decentralized arbitration.
+
+**Next steps, not built:**
+
+1. A small deposit to open a dispute, which goes to the worker if the poster loses. Optimistic oracles such as [UMA](https://docs.uma.xyz/developers/setting-custom-bond-and-liveness-parameters) use bonds in this way.
+2. Independent reviewers chosen at random and paid from dispute fees, as in [Kleros escrow](https://docs.kleros.io/products/escrow/kleros-escrow-specifications).
+3. A watermarked preview until payment, and each poster's lost disputes shown on their jobs.
 
 ## How to use the app
 
@@ -265,12 +284,13 @@ sequenceDiagram
 4. Go to the place and tap **Take proof photo**. A one-time code appears on the camera screen.
 5. Tap **Take photo**, then **Submit proof and sign claim**.
 6. Watch **Home** for the status: To do, In review, Approved, Paid.
+7. If the poster does not answer in time, open the job and tap **Get paid**.
 
 ### Reviewing and paying
 
 1. Open **My jobs** and tap a job marked **To review**.
 2. Look at the photo, distance to the pin, time and any warnings.
-3. Tap **Approve and pay at live price**, or **Dispute**.
+3. Tap **Approve and pay at live price**, or **Dispute**. A dispute locks the tokens until a reviewer decides.
 4. If the token fails the check at this point, the app shows **Payout paused** with the reasons.
 5. After the deadline, tap **Refund unclaimed** to take back unused tokens.
 
@@ -362,18 +382,19 @@ Program **`HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ`** on devnet: [explorer]
 | `create_job` | Creates the job and its escrow vault; deposits `tokens_per_slot × slots` |
 | `accept_slot` | Locks a slot. One claim per `(job, identity)` |
 | `submit_claim` | Records the photo's SHA-256 and time |
-| `approve` / `dispute` | Poster review |
-| `release_after_timeout` | Releases an unanswered claim after the window |
+| `approve` / `dispute` | Poster review. A dispute keeps the tokens reserved |
+| `resolve_dispute` | The reviewer (config admin) rules for the worker or the poster |
+| `release_after_timeout` | Releases an unanswered claim after the window, or a disputed one the reviewer never ruled on |
 | `settle` | Verifies the signed price note, pays the worker, returns the surplus |
-| `refund_unclaimed` | After the deadline, returns tokens not tied to an open claim |
+| `refund_unclaimed` | After the deadline, returns tokens not tied to an open or disputed claim |
 
 SPL Token and Token-2022 are both supported.
 
-**Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts)) run against devnet and cover the re-priced payout, the cap, a wrong or stale price note, approval order, double claims, fake Seeker tokens, disputes, timeouts and refunds.
+**Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts)) run against devnet and cover the re-priced payout, the cap, a wrong or stale price note, approval order, double claims, fake Seeker tokens, disputes and rulings, timeouts and refunds.
 
-The source now accepts a Seeker Genesis Token only when Solana Mobile minted it. This change and its updated tests are not yet deployed or run on devnet.
+The program accepts a Seeker Genesis Token only when Solana Mobile minted it. The tests cover refusing fakes; accepting a real one is untested, because only Solana Mobile can mint them.
 
-Devnet settings: dispute window 20 seconds (24 hours intended in production), price notes valid for 60 seconds.
+Devnet settings: dispute window 20 seconds (24 hours intended in production), reviewer window 7 times that, price notes valid for 60 seconds.
 
 ## What is in the repository
 
@@ -394,7 +415,7 @@ Groundwork/
 | Part | State |
 |---|---|
 | Token gate and live quotes | Working against CoinGecko; backend unit tests pass |
-| Program on devnet | Deployed; the newest Seeker token check is not deployed or tested yet |
+| Program on devnet | Deployed; all 15 tests pass against it |
 | App screens | Run on an Android emulator and in the browser preview |
 | Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/QDdzSWUXhPfwp38dawc5hn5qda3wXyKiRRFoAV41npj?cluster=devnet), [payout transaction](https://explorer.solana.com/tx/QpfYyxH2zdcxt8ksHRjtfeAmdQcnvo1mYUQTNKN8rvhhCCG31Ufk6ib9yPDYC3hH6EbyBzfc93MDuaMCAQS7guV?cluster=devnet)). Not yet tested on a physical phone or Seeker, and the Dispute and Refund buttons have not been tested in the app |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
@@ -453,6 +474,8 @@ The preview runs the app screens in a browser for looking around and checking to
 ## Trust model and limits
 
 - **GPS can be faked.** Proof is layered: in-app photo, one-time code (15 minutes), distance to the pin, mock-location flag, timestamp and the photo hash signed on-chain. The poster sees it all and can dispute.
+- **Disputes rely on one reviewer**, the project's admin key. See [If the poster does not pay](#if-the-poster-does-not-pay).
+- **If the token falls more than the buffer before payout**, `settle` refuses until the price recovers, because it never pays less than the promised dollars.
 - **The price note is signed by the backend.** The program trusts that one key and checks freshness and job binding. It cannot verify the price itself.
 - **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in. The app names it "Test token (uses Bonk data)", with the symbol TEST. The safety card for the test token describes BONK: our faucet can still mint the test token itself.
 - **Seeker identity:** the app does not yet read a device's Genesis Token, so each wallet is its own identity.

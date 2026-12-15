@@ -21,6 +21,8 @@ export enum ClaimStatus {
   Approved,
   Disputed,
   Paid,
+  UnderReview,
+  Rejected,
 }
 
 export type ClaimStatusArgs = ClaimStatus

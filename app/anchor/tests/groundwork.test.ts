@@ -54,6 +54,7 @@ import {
   getInitializeConfigInstructionAsync,
   getRefundUnclaimedInstructionAsync,
   getReleaseAfterTimeoutInstructionAsync,
+  getResolveDisputeInstructionAsync,
   getSettleInstructionAsync,
   getSubmitClaimInstruction,
 } from '../src'
@@ -321,12 +322,12 @@ describe('groundwork', () => {
     await expectFail(send(worker, [await getAcceptSlotInstructionAsync({ worker, job, identity: sgtMint })]), 'InvalidIdentity')
   })
 
-  it('blocks release while disputed, and releases an unanswered claim after the window', async () => {
+  it('blocks release while under review, and releases an unanswered claim after the window', async () => {
     const job = await postJob({ slots: 2 })
     const disputed = await acceptAndSubmit(job)
     await send(poster, [getDisputeInstruction({ poster, job, claim: disputed })])
     await sleep(Number(DISPUTE_WINDOW + 1n) * 1000)
-    await expectFail(send(poster, [await getReleaseAfterTimeoutInstructionAsync({ job, claim: disputed })]), 'InvalidClaimState')
+    await expectFail(send(poster, [await getReleaseAfterTimeoutInstructionAsync({ job, claim: disputed })]), 'ReviewWindowOpen')
 
     const worker2 = await createFundedSigner()
     const quiet = await acceptAndSubmit(job, worker2)
@@ -335,6 +336,64 @@ describe('groundwork', () => {
     await send(poster, [await getReleaseAfterTimeoutInstructionAsync({ job, claim: quiet })])
     expect((await fetchClaim(rpc, quiet)).data.status).toEqual(ClaimStatus.Approved)
   })
+
+  async function refundIx(job: Address) {
+    return getRefundUnclaimedInstructionAsync({ poster, job, mint, posterTokenAccount: posterAta })
+  }
+
+  it('keeps disputed tokens away from the poster, and pays the worker when the reviewer sides with them', async () => {
+    const job = await postJob({ deadlineIn: 12n })
+    const claim = await acceptAndSubmit(job)
+    await send(poster, [getDisputeInstruction({ poster, job, claim })])
+    expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.UnderReview)
+    await sleep(15000)
+    await expectFail(send(poster, [await refundIx(job)]), 'NothingToRefund')
+    await expectFail(send(poster, [getApproveInstruction({ poster, job, claim })]), 'InvalidClaimState')
+    // Neither side can rule on their own dispute.
+    for (const who of [poster, worker]) {
+      await expectFail(send(who, [await getResolveDisputeInstructionAsync({ admin: who, job, claim, payWorker: true })]), 'ConstraintHasOne')
+    }
+
+    await send(bank, [await getResolveDisputeInstructionAsync({ admin: bank, job, claim, payWorker: true })])
+    const settle = await getSettleInstructionAsync({ payer: worker, job, claim, mint, worker: worker.address, poster: poster.address })
+    await send(worker, [await priceNoteIx(priceSigner, job, mint, PRICE_1C, now()), settle])
+    expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.Paid)
+    expect((await fetchJob(rpc, job)).data.openClaims).toEqual(0)
+  })
+
+  it('returns disputed tokens to the poster only when the reviewer sides with them', async () => {
+    const job = await postJob({ deadlineIn: 12n })
+    const claim = await acceptAndSubmit(job)
+    await expectFail(send(bank, [await getResolveDisputeInstructionAsync({ admin: bank, job, claim, payWorker: false })]), 'InvalidClaimState')
+    await send(poster, [getDisputeInstruction({ poster, job, claim })])
+    await send(bank, [await getResolveDisputeInstructionAsync({ admin: bank, job, claim, payWorker: false })])
+    expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.Rejected)
+    await expectFail(send(bank, [await getResolveDisputeInstructionAsync({ admin: bank, job, claim, payWorker: false })]), 'InvalidClaimState')
+    await sleep(15000)
+    const before = await balance(posterAta)
+    await send(poster, [await refundIx(job)])
+    expect((await balance(posterAta)) - before).toEqual(TOKENS_PER_SLOT)
+  })
+
+  it('lets the worker collect alone when the poster or the reviewer never answers', async () => {
+    const job = await postJob({ slots: 2 })
+    const quiet = await acceptAndSubmit(job)
+    const worker2 = await createFundedSigner()
+    const disputed = await acceptAndSubmit(job, worker2)
+    await send(poster, [getDisputeInstruction({ poster, job, claim: disputed })])
+    const collect = async (who: KeyPairSigner, claim: Address) =>
+      send(who, [
+        await getReleaseAfterTimeoutInstructionAsync({ job, claim }),
+        await priceNoteIx(priceSigner, job, mint, PRICE_1C, now()),
+        await getSettleInstructionAsync({ payer: who, job, claim, mint, worker: who.address, poster: poster.address }),
+      ])
+    await sleep(Number(DISPUTE_WINDOW + 3n) * 1000)
+    await collect(worker, quiet)
+    await expectFail(collect(worker2, disputed), 'ReviewWindowOpen')
+    await sleep(Number(DISPUTE_WINDOW) * 6000 + 5000)
+    await collect(worker2, disputed)
+    for (const claim of [quiet, disputed]) expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.Paid)
+  }, 300_000)
 
   it('refunds unclaimed slots only after the deadline, keeping open claims reserved', async () => {
     const job = await postJob({ slots: 3, deadlineIn: 8n })

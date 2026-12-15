@@ -118,7 +118,10 @@ export type AcceptSlotAsyncInput<
    * (same SGT mint) fails because this account already exists.
    */
   claim?: TAccountClaim
-  /** The worker's Seeker Genesis Token account, when the worker has one. */
+  /**
+   * The worker's Seeker Genesis Token account, when the worker has one.
+   * Its mint must then be the first remaining account.
+   */
   sgtTokenAccount?: TAccountSgtTokenAccount
   systemProgram?: TAccountSystemProgram
   identity: AcceptSlotInstructionDataArgs['identity']
@@ -218,7 +221,10 @@ export type AcceptSlotInput<
    * (same SGT mint) fails because this account already exists.
    */
   claim: TAccountClaim
-  /** The worker's Seeker Genesis Token account, when the worker has one. */
+  /**
+   * The worker's Seeker Genesis Token account, when the worker has one.
+   * Its mint must then be the first remaining account.
+   */
   sgtTokenAccount?: TAccountSgtTokenAccount
   systemProgram?: TAccountSystemProgram
   identity: AcceptSlotInstructionDataArgs['identity']
@@ -300,7 +306,10 @@ export type ParsedAcceptSlotInstruction<
      * (same SGT mint) fails because this account already exists.
      */
     claim: TAccountMetas[2]
-    /** The worker's Seeker Genesis Token account, when the worker has one. */
+    /**
+     * The worker's Seeker Genesis Token account, when the worker has one.
+     * Its mint must then be the first remaining account.
+     */
     sgtTokenAccount?: TAccountMetas[3] | undefined
     systemProgram: TAccountMetas[4]
   }

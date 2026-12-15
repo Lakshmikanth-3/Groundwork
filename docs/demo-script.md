@@ -26,4 +26,5 @@ Record the poster and worker clips separately, then join them. Cut out loading a
 ## Keep it accurate
 
 - The test token on devnet is a stand-in that uses BONK's live mainnet price.
-- Do not say the Seeker Genesis Token check is live. It is written but not deployed.
+- The program refuses fake Seeker Genesis Tokens, but the app does not read a real one yet. Do not say Seeker identity works in the app.
+- Disputes are decided by the project's own reviewer. Do not call this decentralized.

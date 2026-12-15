@@ -64,6 +64,10 @@ pub mod groundwork {
         handle_dispute(ctx)
     }
 
+    pub fn resolve_dispute(ctx: Context<ResolveDispute>, pay_worker: bool) -> Result<()> {
+        handle_resolve_dispute(ctx, pay_worker)
+    }
+
     pub fn release_after_timeout(ctx: Context<ReleaseAfterTimeout>) -> Result<()> {
         handle_release_after_timeout(ctx)
     }

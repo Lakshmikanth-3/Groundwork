@@ -63,6 +63,7 @@ export type Claim = {
   status: ClaimStatus
   photoHash: ReadonlyUint8Array
   acceptedAt: bigint
+  /** When the proof was submitted, or when the poster disputed it: the current wait starts here. */
   submittedAt: bigint
   paidTokens: bigint
   paidPriceE12: bigint
@@ -77,6 +78,7 @@ export type ClaimArgs = {
   status: ClaimStatusArgs
   photoHash: ReadonlyUint8Array
   acceptedAt: number | bigint
+  /** When the proof was submitted, or when the poster disputed it: the current wait starts here. */
   submittedAt: number | bigint
   paidTokens: number | bigint
   paidPriceE12: number | bigint

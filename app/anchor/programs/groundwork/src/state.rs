@@ -34,7 +34,7 @@ pub struct Job {
     pub slots_total: u16,
     pub slots_taken: u16,
     pub slots_paid: u16,
-    /// Claims submitted or approved but not yet paid or disputed; their tokens stay reserved.
+    /// Claims submitted, approved or under review; their tokens stay reserved.
     pub open_claims: u16,
     pub deadline: i64,
     /// sha256 of the job's geohash + salt, so the exact pin can be proven later.
@@ -49,8 +49,13 @@ pub enum ClaimStatus {
     Accepted,
     Submitted,
     Approved,
+    /// Final state from before disputes were reviewed. Its tokens were already freed.
     Disputed,
     Paid,
+    /// Disputed by the poster; tokens stay reserved until the reviewer rules.
+    UnderReview,
+    /// The reviewer sided with the poster; tokens return on refund.
+    Rejected,
 }
 
 /// One per (job, identity). Identity is the worker's Seeker Genesis Token mint
@@ -65,6 +70,7 @@ pub struct Claim {
     pub status: ClaimStatus,
     pub photo_hash: [u8; 32],
     pub accepted_at: i64,
+    /// When the proof was submitted, or when the poster disputed it: the current wait starts here.
     pub submitted_at: i64,
     pub paid_tokens: u64,
     pub paid_price_e12: u64,

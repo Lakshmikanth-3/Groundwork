@@ -28,6 +28,8 @@ const STATUS: Record<ClaimStatus, { label: string; tone: 'good' | 'warn' | 'bad'
   [ClaimStatus.Approved]: { label: 'Approved', tone: 'warn' },
   [ClaimStatus.Disputed]: { label: 'Disputed', tone: 'bad' },
   [ClaimStatus.Paid]: { label: 'Paid', tone: 'good' },
+  [ClaimStatus.UnderReview]: { label: 'Dispute review', tone: 'warn' },
+  [ClaimStatus.Rejected]: { label: 'Rejected', tone: 'bad' },
 }
 
 export default function Home() {

@@ -69,7 +69,7 @@ export type Job = {
   slotsTotal: number
   slotsTaken: number
   slotsPaid: number
-  /** Claims submitted or approved but not yet paid or disputed; their tokens stay reserved. */
+  /** Claims submitted, approved or under review; their tokens stay reserved. */
   openClaims: number
   deadline: bigint
   /** sha256 of the job's geohash + salt, so the exact pin can be proven later. */
@@ -93,7 +93,7 @@ export type JobArgs = {
   slotsTotal: number
   slotsTaken: number
   slotsPaid: number
-  /** Claims submitted or approved but not yet paid or disputed; their tokens stay reserved. */
+  /** Claims submitted, approved or under review; their tokens stay reserved. */
   openClaims: number
   deadline: number | bigint
   /** sha256 of the job's geohash + salt, so the exact pin can be proven later. */

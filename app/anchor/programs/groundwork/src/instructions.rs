@@ -272,13 +272,47 @@ pub fn handle_approve(ctx: Context<PosterReview>) -> Result<()> {
 }
 
 pub fn handle_dispute(ctx: Context<PosterReview>) -> Result<()> {
-    let job = &mut ctx.accounts.job;
     let claim = &mut ctx.accounts.claim;
     require!(claim.status == ClaimStatus::Submitted, ErrorCode::InvalidClaimState);
-    claim.status = ClaimStatus::Disputed;
-    // A disputed slot's tokens are no longer reserved; they return on refund.
-    job.open_claims = job.open_claims.checked_sub(1).ok_or(ErrorCode::Overflow)?;
+    // open_claims is unchanged: the poster cannot refund these tokens while the claim is reviewed.
+    claim.status = ClaimStatus::UnderReview;
+    claim.submitted_at = Clock::get()?.unix_timestamp;
     Ok(())
+}
+
+// ---------------------------------------------------------------- resolve_dispute
+
+#[derive(Accounts)]
+pub struct ResolveDispute<'info> {
+    /// The reviewer is the config admin.
+    pub admin: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin)]
+    pub config: Account<'info, Config>,
+    #[account(mut)]
+    pub job: Account<'info, Job>,
+    #[account(mut, has_one = job)]
+    pub claim: Account<'info, Claim>,
+}
+
+pub fn handle_resolve_dispute(ctx: Context<ResolveDispute>, pay_worker: bool) -> Result<()> {
+    let job = &mut ctx.accounts.job;
+    let claim = &mut ctx.accounts.claim;
+    require!(claim.status == ClaimStatus::UnderReview, ErrorCode::InvalidClaimState);
+    if pay_worker {
+        claim.status = ClaimStatus::Approved; // settle pays it
+    } else {
+        claim.status = ClaimStatus::Rejected;
+        job.open_claims = job.open_claims.checked_sub(1).ok_or(ErrorCode::Overflow)?;
+    }
+    emit!(DisputeResolved { job: job.key(), worker: claim.worker, pay_worker });
+    Ok(())
+}
+
+#[event]
+pub struct DisputeResolved {
+    pub job: Pubkey,
+    pub worker: Pubkey,
+    pub pay_worker: bool,
 }
 
 // ---------------------------------------------------------------- release_after_timeout
@@ -295,12 +329,19 @@ pub struct ReleaseAfterTimeout<'info> {
 pub fn handle_release_after_timeout(ctx: Context<ReleaseAfterTimeout>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let claim = &mut ctx.accounts.claim;
-    require!(claim.status == ClaimStatus::Submitted, ErrorCode::InvalidClaimState);
-    let opens_at = claim
-        .submitted_at
-        .checked_add(ctx.accounts.config.dispute_window_secs)
-        .ok_or(ErrorCode::Overflow)?;
-    require!(now >= opens_at, ErrorCode::DisputeWindowOpen);
+    let window = ctx.accounts.config.dispute_window_secs;
+    // An unanswered claim waits one window; a disputed one waits for the reviewer first.
+    let (wait, too_early) = match claim.status {
+        ClaimStatus::Submitted => (window, ErrorCode::DisputeWindowOpen),
+        ClaimStatus::UnderReview => {
+            (window.checked_mul(REVIEW_WINDOWS).ok_or(ErrorCode::Overflow)?, ErrorCode::ReviewWindowOpen)
+        }
+        _ => return err!(ErrorCode::InvalidClaimState),
+    };
+    let opens_at = claim.submitted_at.checked_add(wait).ok_or(ErrorCode::Overflow)?;
+    if now < opens_at {
+        return Err(too_early.into());
+    }
     claim.status = ClaimStatus::Approved;
     Ok(())
 }

@@ -62,7 +62,8 @@
         {
           "name": "sgt_token_account",
           "docs": [
-            "The worker's Seeker Genesis Token account, when the worker has one."
+            "The worker's Seeker Genesis Token account, when the worker has one.",
+            "Its mint must then be the first remaining account."
           ],
           "optional": true
         },
@@ -588,6 +589,66 @@
       "args": []
     },
     {
+      "name": "resolve_dispute",
+      "discriminator": [
+        231,
+        6,
+        202,
+        6,
+        96,
+        103,
+        12,
+        230
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "docs": [
+            "The reviewer is the config admin."
+          ],
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "job",
+          "writable": true,
+          "relations": [
+            "claim"
+          ]
+        },
+        {
+          "name": "claim",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "pay_worker",
+          "type": "bool"
+        }
+      ]
+    },
+    {
       "name": "settle",
       "discriminator": [
         175,
@@ -984,6 +1045,19 @@
   ],
   "events": [
     {
+      "name": "DisputeResolved",
+      "discriminator": [
+        121,
+        64,
+        249,
+        153,
+        139,
+        128,
+        236,
+        187
+      ]
+    },
+    {
       "name": "Settled",
       "discriminator": [
         232,
@@ -1087,6 +1161,11 @@
       "code": 6017,
       "name": "Unauthorized",
       "msg": "Only the program's upgrade authority can do this"
+    },
+    {
+      "code": 6018,
+      "name": "ReviewWindowOpen",
+      "msg": "The reviewer still has time to rule on this dispute"
     }
   ],
   "types": [
@@ -1138,6 +1217,9 @@
           },
           {
             "name": "submitted_at",
+            "docs": [
+              "When the proof was submitted, or when the poster disputed it: the current wait starts here."
+            ],
             "type": "i64"
           },
           {
@@ -1174,6 +1256,12 @@
           },
           {
             "name": "Paid"
+          },
+          {
+            "name": "UnderReview"
+          },
+          {
+            "name": "Rejected"
           }
         ]
       }
@@ -1214,6 +1302,26 @@
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeResolved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "job",
+            "type": "pubkey"
+          },
+          {
+            "name": "worker",
+            "type": "pubkey"
+          },
+          {
+            "name": "pay_worker",
+            "type": "bool"
           }
         ]
       }
@@ -1265,7 +1373,7 @@
           {
             "name": "open_claims",
             "docs": [
-              "Claims submitted or approved but not yet paid or disputed; their tokens stay reserved."
+              "Claims submitted, approved or under review; their tokens stay reserved."
             ],
             "type": "u16"
           },

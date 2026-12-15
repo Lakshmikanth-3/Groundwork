@@ -38,4 +38,6 @@ pub enum ErrorCode {
     NothingToRefund,
     #[msg("Only the program's upgrade authority can do this")]
     Unauthorized,
+    #[msg("The reviewer still has time to rule on this dispute")]
+    ReviewWindowOpen,
 }

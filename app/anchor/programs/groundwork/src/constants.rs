@@ -17,6 +17,10 @@ pub const PRICE_SCALE: u128 = 1_000_000_000_000;
 /// Job prices are stored in micro-USD (1e-6 USD).
 pub const USD_SCALE: u128 = 1_000_000;
 
+/// A disputed claim waits this many dispute windows for the reviewer (7 x 24 h in
+/// production). With no ruling by then, anyone can release it to the worker.
+pub const REVIEW_WINDOWS: i64 = 7;
+
 /// Price-note message: job (32) | mint (32) | price_e12 (u64 LE) | timestamp (i64 LE).
 pub const PRICE_NOTE_LEN: usize = 32 + 32 + 8 + 8;
 
