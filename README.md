@@ -234,7 +234,14 @@ sequenceDiagram
 
 1. An Android phone or emulator.
 2. A wallet that supports Mobile Wallet Adapter, set to **devnet**. For testing, Solana Mobile's Fake Wallet works.
-3. Groundwork installed, pointing at a running backend.
+3. Groundwork installed: [download the APK](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk). It already points at the hosted backend.
+4. To try both sides, use two wallets on two devices. A poster cannot accept their own job.
+
+**Testing with Fake Wallet or an emulator**
+
+- Each transaction takes two taps in Fake Wallet: **Authorize**, then **Send transaction to cluster**. Finish within about a minute, or the transaction expires and the app shows "transactions not submitted". Tap the button again to retry.
+- If **Work** says "Could not find your location" on an emulator, set a location in the emulator's controls, open Google Maps once so the GPS starts, then tap **Try again**.
+- The first request after a quiet period can take about 30 seconds while the hosted backend wakes up.
 
 ### First run
 
@@ -389,7 +396,7 @@ Groundwork/
 | Token gate and live quotes | Working against CoinGecko; backend unit tests pass |
 | Program on devnet | Deployed; the newest Seeker token check is not deployed or tested yet |
 | App screens | Run on an Android emulator and in the browser preview |
-| Wallet signing, posting, photo proof, payout on a phone | Not yet tested end to end |
+| Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/FqezAMa2z8BcgJrwK1Avv9QqVxtELZTkqrxMLaJyz6Wx?cluster=devnet)). Not yet tested on a physical phone or Seeker |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
 | Release APK | [Download groundwork.apk (v1.0.0)](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
 | Demo video | Not published yet |
@@ -449,7 +456,7 @@ The preview runs the app screens in a browser for looking around and checking to
 - **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in.
 - **Seeker identity:** the app does not yet read a device's Genesis Token, so each wallet is its own identity.
 - **Payout cap** on-chain is the escrowed slot. The 2% price-impact limit is applied when the job is priced.
-- **Backend storage** is a JSON file and a photo folder. A host with a temporary disk resets it on redeploy; on-chain data stays.
+- **Backend storage** is a JSON file and a photo folder. A host with a temporary disk, such as the free Render plan used here, resets it on redeploy or after it sleeps, so job titles, pins and photos can disappear. On-chain data stays.
 
 ## Release
 
