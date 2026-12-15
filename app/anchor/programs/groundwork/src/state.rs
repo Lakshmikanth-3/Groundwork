@@ -72,6 +72,7 @@ pub struct Claim {
     pub accepted_at: i64,
     /// When the proof was submitted, or when the poster disputed it: the current wait starts here.
     pub submitted_at: i64,
+    /// What the worker received, after the platform fee.
     pub paid_tokens: u64,
     pub paid_price_e12: u64,
     pub bump: u8,

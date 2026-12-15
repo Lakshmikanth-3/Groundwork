@@ -13,3 +13,5 @@ export const CLAIM_SEED: ReadonlyUint8Array = new Uint8Array([99, 108, 97, 105, 
 export const CONFIG_SEED: ReadonlyUint8Array = new Uint8Array([99, 111, 110, 102, 105, 103])
 
 export const JOB_SEED: ReadonlyUint8Array = new Uint8Array([106, 111, 98])
+
+export const PLATFORM_FEE_BPS: bigint = 200n

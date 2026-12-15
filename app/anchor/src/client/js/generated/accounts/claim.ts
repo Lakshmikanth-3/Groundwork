@@ -65,6 +65,7 @@ export type Claim = {
   acceptedAt: bigint
   /** When the proof was submitted, or when the poster disputed it: the current wait starts here. */
   submittedAt: bigint
+  /** What the worker received, after the platform fee. */
   paidTokens: bigint
   paidPriceE12: bigint
   bump: number
@@ -80,6 +81,7 @@ export type ClaimArgs = {
   acceptedAt: number | bigint
   /** When the proof was submitted, or when the poster disputed it: the current wait starts here. */
   submittedAt: number | bigint
+  /** What the worker received, after the platform fee. */
   paidTokens: number | bigint
   paidPriceE12: number | bigint
   bump: number

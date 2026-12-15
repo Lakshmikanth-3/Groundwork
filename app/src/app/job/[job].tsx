@@ -16,7 +16,6 @@ import {
   getDisputeInstruction,
   getRefundUnclaimedInstructionAsync,
   getReleaseAfterTimeoutInstructionAsync,
-  getSettleInstructionAsync,
   type Claim,
 } from '@project/anchor'
 import { HealthCard } from '../../components/health-card'
@@ -26,7 +25,7 @@ import { NETWORK_LABEL } from '../../lib/config'
 import { colors, gradients } from '../../lib/theme'
 import { useNetwork } from '../../features/network/use-network'
 import { api, ApiError, type Proof } from '../../lib/api'
-import { fmtDistance, fmtTokens, fmtUsd, fromBaseUnits, getMintInfo, priceNoteInstruction } from '../../lib/chain'
+import { FEE_PERCENT, feeOf, fmtDistance, fmtTokens, fmtUsd, fromBaseUnits, getMintInfo, settleInstructions, workerGets } from '../../lib/chain'
 import { useClaim, useJob } from '../../lib/use-jobs'
 import { useSendInstructions } from '../../lib/use-send-instructions'
 import { useNow } from '../../lib/use-now'
@@ -113,6 +112,8 @@ export default function JobScreen() {
       {meta.data?.description ? <P>{meta.data.description}</P> : null}
 
       <Card>
+        <Row label={isPoster ? 'Worker receives' : 'You receive'} value={fmtUsd(workerGets(usd))} />
+        <Row label={`Platform fee (${FEE_PERCENT}%)`} value={fmtUsd(feeOf(usd))} />
         <Row label="Escrowed per worker" value={`${fmtTokens(escrowed)} ${sym}`} />
         <Row label="Paid out" value={`${j.slotsPaid} of ${j.slotsTotal}`} />
         <Row label="Proof required" value="In-app photo + one-time code + GPS" />
@@ -152,7 +153,7 @@ export default function JobScreen() {
                     +{fmtTokens(fromBaseUnits(c.paidTokens, j.decimals))} {sym}
                   </Text>
                   <P muted>
-                    Worth {fmtUsd(usd)} at the settlement price of{' '}
+                    Worth {fmtUsd((fromBaseUnits(c.paidTokens, j.decimals) * Number(c.paidPriceE12)) / 1e12)} at the settlement price of{' '}
                     {fmtUsd(Number(c.paidPriceE12) / 1e12, Number(c.paidPriceE12) < 1e10 ? 8 : 4)} per token.
                   </P>
                   <Button
@@ -215,11 +216,9 @@ function GetPaid({
   const collect = useMutation({
     mutationFn: async () => {
       const note = await api.priceNote(job)
-      const { tokenProgram } = await getMintInfo(client.rpc, mint)
       return send(async (worker) => [
         ...(approved ? [] : [await getReleaseAfterTimeoutInstructionAsync({ job: address(job), claim: claimAddress })]),
-        priceNoteInstruction(note),
-        await getSettleInstructionAsync({ payer: worker, job: address(job), claim: claimAddress, mint, worker: worker.address, poster, tokenProgram }),
+        ...(await settleInstructions(client.rpc, note, { payer: worker, job: address(job), claim: claimAddress, mint, worker: worker.address, poster })),
       ])
     },
     onSettled: onDone,
@@ -311,19 +310,16 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
   const approveAndPay = useMutation({
     mutationFn: async (alreadyApproved: boolean) => {
       const note = await api.priceNote(job)
-      const { tokenProgram } = await getMintInfo(client.rpc, address(mint))
       return send(async (poster) => [
         ...(alreadyApproved ? [] : [getApproveInstruction({ poster, job: address(job), claim: claim.data!.pda })]),
-        priceNoteInstruction(note),
-        await getSettleInstructionAsync({
+        ...(await settleInstructions(client.rpc, note, {
           payer: poster,
           job: address(job),
           claim: claim.data!.pda,
           mint: address(mint),
           worker: address(proof.worker),
           poster: poster.address,
-          tokenProgram,
-        }),
+        })),
       ])
     },
     onSettled: onDone,
@@ -343,7 +339,9 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
       <Image source={{ uri: api.photoUrl(proof.photoUrl) }} className="w-full h-56 rounded-2xl" resizeMode="cover" />
       <Row label="Worker" value={`${proof.worker.slice(0, 4)}…${proof.worker.slice(-4)}`} />
       <Row label="Proof level" value={proof.proofLevel} />
+      <Row label="Seeker ID" value={proof.seekerVerified ? 'Verified Seeker' : 'No Seeker token found'} />
       <Row label="Distance to pin" value={fmtDistance(proof.distanceM)} />
+      {proof.gps ? <Row label="GPS" value={`${proof.gps.readings} readings, ±${proof.gps.accuracyM} m`} /> : null}
       <Row label="Taken" value={new Date(proof.takenAt).toLocaleString()} />
       {proof.flags.map((f) => (
         <View key={f} className="flex-row items-center gap-2">

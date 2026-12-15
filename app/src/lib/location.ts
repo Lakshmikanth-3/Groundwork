@@ -22,3 +22,31 @@ export async function currentPosition() {
     clearTimeout(timer)
   }
 }
+
+export type GpsReading = { lat: number; lng: number; accuracy: number | null; mocked: boolean; at: number }
+
+const READINGS = 5
+const MIN_READINGS = 3
+const READINGS_TIMEOUT_MS = 15_000
+
+/** Several live GPS readings in a row. The server checks that they agree, so one spoofed point is not enough. */
+export async function gpsReadings(): Promise<GpsReading[]> {
+  const out: GpsReading[] = []
+  let watch: Location.LocationSubscription | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await new Promise<void>((resolve, reject) => {
+      timer = setTimeout(resolve, READINGS_TIMEOUT_MS)
+      Location.watchPositionAsync({ accuracy: Location.Accuracy.Highest, timeInterval: 1000, distanceInterval: 0 }, (p) => {
+        if (out.length && p.timestamp <= out[out.length - 1].at) return // repeated fix
+        out.push({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, mocked: p.mocked ?? false, at: p.timestamp })
+        if (out.length >= READINGS) resolve()
+      }).then((w) => (watch = w), reject)
+    })
+  } finally {
+    clearTimeout(timer)
+    watch?.remove()
+  }
+  if (out.length < MIN_READINGS) throw new Error('The GPS signal is too weak for proof. Move into the open and try again.')
+  return out
+}

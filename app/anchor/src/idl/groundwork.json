@@ -885,6 +885,66 @@
           }
         },
         {
+          "name": "treasury"
+        },
+        {
+          "name": "treasury_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
           "name": "instructions_sysvar",
           "address": "Sysvar1nstructions1111111111111111111111111"
         },
@@ -1224,6 +1284,9 @@
           },
           {
             "name": "paid_tokens",
+            "docs": [
+              "What the worker received, after the platform fee."
+            ],
             "type": "u64"
           },
           {
@@ -1444,6 +1507,10 @@
             "type": "u64"
           },
           {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
             "name": "surplus",
             "type": "u64"
           },
@@ -1470,6 +1537,14 @@
       "name": "JOB_SEED",
       "type": "bytes",
       "value": "[106, 111, 98]"
+    },
+    {
+      "name": "PLATFORM_FEE_BPS",
+      "docs": [
+        "Platform fee taken from each payout, in basis points (200 = 2%). It goes to the config admin."
+      ],
+      "type": "u64",
+      "value": "200"
     }
   ]
 }

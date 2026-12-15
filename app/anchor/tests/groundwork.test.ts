@@ -60,14 +60,14 @@ import {
 } from '../src'
 
 const rpcUrl = process.env.ANCHOR_PROVIDER_URL ?? 'https://api.devnet.solana.com'
-// Public devnet rate-limits bursts (HTTP 429); retry with backoff.
+// Public devnet rate-limits bursts (HTTP 429) and connections drop; retry with backoff.
 const baseTransport = createDefaultRpcTransport({ url: rpcUrl })
 const rpc = createSolanaRpcFromTransport((async (args: Parameters<typeof baseTransport>[0]) => {
   for (let attempt = 0; ; attempt++) {
     try {
       return await baseTransport(args)
     } catch (e) {
-      if (attempt >= 8 || !String((e as Error).message).includes('429')) throw e
+      if (attempt >= 8 || !/429|fetch failed/.test(String((e as Error).message))) throw e
       await new Promise((r) => setTimeout(r, 500 * 2 ** attempt))
     }
   }
@@ -235,7 +235,7 @@ describe('groundwork', () => {
   }
 
   async function settleIx(job: Address, claim: Address, who: KeyPairSigner = worker) {
-    return getSettleInstructionAsync({ payer: poster, job, claim, mint, worker: who.address, poster: poster.address })
+    return getSettleInstructionAsync({ payer: poster, job, claim, mint, worker: who.address, poster: poster.address, treasury: bank.address })
   }
 
   it('escrows the deposit when a job is posted', async () => {
@@ -245,7 +245,7 @@ describe('groundwork', () => {
     expect((await fetchJob(rpc, job)).data.slotsTotal).toEqual(2)
   })
 
-  it('pays the worker tokens worth the dollar price at the new price and returns the surplus', async () => {
+  it('pays the worker at the new price minus the 2% fee, pays the company the fee and returns the surplus', async () => {
     const job = await postJob()
     const claim = await acceptAndSubmit(job)
     await send(poster, [getApproveInstruction({ poster, job, claim })])
@@ -255,8 +255,30 @@ describe('groundwork', () => {
     await send(poster, [await priceNoteIx(priceSigner, job, mint, price, now()), await settleIx(job, claim)])
 
     const [workerAta] = await findAssociatedTokenPda({ mint, owner: worker.address, tokenProgram: TOKEN_PROGRAM_ADDRESS })
-    expect(await balance(workerAta)).toEqual(1_562_500_000n) // 1,562.5 tokens = $15.00
+    const [companyAta] = await findAssociatedTokenPda({ mint, owner: bank.address, tokenProgram: TOKEN_PROGRAM_ADDRESS })
+    // $15.00 = 1,562.5 tokens: $14.70 to the worker, $0.30 to the company.
+    expect(await balance(workerAta)).toEqual(1_531_250_000n)
+    expect(await balance(companyAta)).toEqual(31_250_000n)
+    expect((await fetchClaim(rpc, claim)).data.paidTokens).toEqual(1_531_250_000n)
     expect((await balance(posterAta)) - posterBefore).toEqual(TOKENS_PER_SLOT - 1_562_500_000n)
+    expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.Paid)
+  })
+
+  it('refuses to send the fee anywhere but the company wallet', async () => {
+    const job = await postJob()
+    const claim = await acceptAndSubmit(job)
+    await send(poster, [getApproveInstruction({ poster, job, claim })])
+    const note = await priceNoteIx(priceSigner, job, mint, PRICE_1C, now())
+    const stranger = (await generateKeyPairSigner()).address
+    const diverted = { payer: worker, job, claim, mint, worker: worker.address, poster: poster.address, treasury: stranger }
+    await expectFail(send(worker, [note, await getSettleInstructionAsync(diverted)]), 'ConstraintAddress')
+  })
+
+  it('still pays when the company wallet is itself the worker', async () => {
+    const job = await postJob()
+    const claim = await acceptAndSubmit(job, bank)
+    await send(poster, [getApproveInstruction({ poster, job, claim })])
+    await send(poster, [await priceNoteIx(priceSigner, job, mint, PRICE_1C, now()), await settleIx(job, claim, bank)])
     expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.Paid)
   })
 
@@ -355,7 +377,7 @@ describe('groundwork', () => {
     }
 
     await send(bank, [await getResolveDisputeInstructionAsync({ admin: bank, job, claim, payWorker: true })])
-    const settle = await getSettleInstructionAsync({ payer: worker, job, claim, mint, worker: worker.address, poster: poster.address })
+    const settle = await getSettleInstructionAsync({ payer: worker, job, claim, mint, worker: worker.address, poster: poster.address, treasury: bank.address })
     await send(worker, [await priceNoteIx(priceSigner, job, mint, PRICE_1C, now()), settle])
     expect((await fetchClaim(rpc, claim)).data.status).toEqual(ClaimStatus.Paid)
     expect((await fetchJob(rpc, job)).data.openClaims).toEqual(0)
@@ -385,7 +407,7 @@ describe('groundwork', () => {
       send(who, [
         await getReleaseAfterTimeoutInstructionAsync({ job, claim }),
         await priceNoteIx(priceSigner, job, mint, PRICE_1C, now()),
-        await getSettleInstructionAsync({ payer: who, job, claim, mint, worker: who.address, poster: poster.address }),
+        await getSettleInstructionAsync({ payer: who, job, claim, mint, worker: who.address, poster: poster.address, treasury: bank.address }),
       ])
     await sleep(Number(DISPUTE_WINDOW + 3n) * 1000)
     await collect(worker, quiet)

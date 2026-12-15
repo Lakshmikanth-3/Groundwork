@@ -26,5 +26,6 @@ Record the poster and worker clips separately, then join them. Cut out loading a
 ## Keep it accurate
 
 - The test token on devnet is a stand-in that uses BONK's live mainnet price.
-- The program refuses fake Seeker Genesis Tokens, but the app does not read a real one yet. Do not say Seeker identity works in the app.
+- The program refuses fake Seeker Genesis Tokens, and the backend finds real ones on mainnet. Do not say this was tested on a Seeker device.
+- The demo video was recorded before the 2% platform fee. Its worker gets the full $15; now it is $14.70, and $0.30 goes to the company.
 - Disputes are decided by the project's own reviewer. Do not call this decentralized.

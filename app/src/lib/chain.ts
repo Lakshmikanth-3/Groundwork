@@ -1,4 +1,5 @@
-import { address, getBase64Encoder, type Address, type Instruction, type Rpc, type SolanaRpcApi } from '@solana/kit'
+import { address, getBase64Encoder, type Address, type Instruction, type Rpc, type SolanaRpcApi, type TransactionSigner } from '@solana/kit'
+import { fetchConfig, findConfigPda, getSettleInstructionAsync, PLATFORM_FEE_BPS } from '@project/anchor'
 import * as Crypto from 'expo-crypto'
 import type { PriceNote } from './api'
 
@@ -10,6 +11,22 @@ export async function getMintInfo(rpc: Rpc<SolanaRpcApi>, mint: Address) {
   if (!value) throw new Error('Token mint not found on this network')
   const data = getBase64Encoder().encode(value.data[0])
   return { decimals: data[44], tokenProgram: value.owner }
+}
+
+/** The platform's share of a payout, and what is left for the worker. Same split as `settle`. */
+export const FEE_PERCENT = Number(PLATFORM_FEE_BPS) / 100
+export const feeOf = (usd: number) => (usd * FEE_PERCENT) / 100
+export const workerGets = (usd: number) => usd - feeOf(usd)
+
+/** Pays a claim at the price in the signed note: worker, company fee, and surplus back to the poster. */
+export async function settleInstructions(
+  rpc: Rpc<SolanaRpcApi>,
+  note: PriceNote,
+  a: { payer: TransactionSigner; job: Address; claim: Address; mint: Address; worker: Address; poster: Address },
+): Promise<Instruction[]> {
+  const { tokenProgram } = await getMintInfo(rpc, a.mint)
+  const config = await fetchConfig(rpc, (await findConfigPda())[0])
+  return [priceNoteInstruction(note), await getSettleInstructionAsync({ ...a, treasury: config.data.admin, tokenProgram })]
 }
 
 /** Ed25519 signature-check instruction carrying the backend's price note (read on-chain by `settle`). */

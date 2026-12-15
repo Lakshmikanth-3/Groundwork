@@ -46,7 +46,7 @@
 
 Groundwork turns a community token into paid real-world work.
 
-A community posts a job on a map: hang posters, staff a meetup table, clean a park, photograph a venue. The pay is set in **dollars** and locked on Solana in the **community's own token**. Someone nearby does the job, proves it with a photo taken inside the app, and is paid tokens worth that dollar amount at the live price.
+A community posts a job on a map: hang posters, staff a meetup table, clean a park, photograph a venue. The pay is set in **dollars** and locked on Solana in the **community's own token**. Someone nearby does the job, proves it with a photo taken inside the app, and is paid tokens worth that dollar amount at the live price, less a 2% platform fee.
 
 Before a token can pay for anything, it has to pass a safety check built on CoinGecko onchain data. A worker should never be paid in a token that cannot be sold.
 
@@ -57,7 +57,7 @@ Before a token can pay for anything, it has to pass a safety check built on Coin
       │  needs help  │ ◀───────────────────── │  and is near │
       └──────┬───────┘      photo proof       └──────▲───────┘
              │                                       │
-             │ deposit                  tokens worth │ $15
+             │ deposit                  tokens worth │ $14.70
              ▼                                       │
       ┌──────────────────────────────────────────────┴───────┐
       │                   SOLANA ESCROW                       │
@@ -72,7 +72,7 @@ A meetup organiser in Chennai holds a community token. They need 10 posters up b
 1. They check the token. It passes all seven checks.
 2. They post "Put up a poster near the café", $3 each, 10 workers, with a pin and a 200 m radius. Tokens worth $30 plus a safety buffer go into escrow.
 3. A student nearby sees the pin, accepts, walks over, puts the poster up and photographs it in the app. A one-time code and their location go with the photo.
-4. The organiser sees the photo and approves. The student receives $3 of the token at that minute's price, in the same transaction.
+4. The organiser sees the photo and approves. The student receives $2.94 of the token at that minute's price, and the 2% platform fee ($0.06) goes to the company, in the same transaction.
 5. Slots nobody took are refunded after the deadline.
 
 ### Who it is for
@@ -91,9 +91,19 @@ A meetup organiser in Chennai holds a community token. They need 10 posters up b
 
 ## The problem
 
-- Many community tokens have treasuries and holders, but little use beyond trading.
-- Communities still need hands on the ground.
-- Paying strangers in a small token is risky: it may be freezable, mintable or too thin to sell.
+**For the worker.** You cleaned the beach for two hours and sent the photo. The client stopped replying. No pay, no contract, no one to complain to. Or the client did pay, in a token you could not sell.
+
+**For the community.** You have thousands of holders, a full treasury and an event on Saturday, and nobody to put up one poster. Paying a stranger first feels like throwing the money away. Asking them to work first sounds like a scam. So nothing happens, and the token is only ever traded.
+
+Both sides are stuck on the same question: who trusts whom first?
+
+| The pain | What Groundwork does |
+|---|---|
+| "I did the work and they vanished" | The pay is locked before work starts. If the poster goes silent, the worker collects without them |
+| "They said my work was bad, just to avoid paying" | A dispute cannot return the money by itself. A reviewer checks the proof |
+| "I got paid in a token nobody buys" | A token must pass CoinGecko checks to post a job, and again at payout |
+| "The token fell before I was paid" | Pay is set in dollars and converted at the live price |
+| "I paid, and nobody went there" | Live photo, one-time code and repeated GPS readings before any payout |
 
 | | Groundwork | Echo Protocol | Pump.fun GO |
 |---|---|---|---|
@@ -229,6 +239,17 @@ sequenceDiagram
                           PAID                                 REJECTED ──▶ refund
 ```
 
+### How Groundwork earns
+
+The program takes a **2% platform fee** from each payout, in the same transaction. Nobody pays anything when a job is cancelled or refunded.
+
+| A $15 job | |
+|---|---|
+| Worker receives | $14.70 |
+| Company receives | $0.30 |
+
+The fee goes to the company wallet stored in the program's config, so a caller cannot send it elsewhere. The app shows the split before a worker accepts and before a poster signs.
+
 ### If the poster does not pay
 
 | The poster… | What happens | Devnet wait | Planned wait |
@@ -239,7 +260,7 @@ sequenceDiagram
 
 So a dispute alone never returns the money. Only a ruling for the poster does.
 
-**Who reviews today:** the project's admin key, using [review-dispute.mjs](backend/scripts/review-dispute.mjs). This is a trusted platform reviewer, as on freelance sites, not decentralized arbitration.
+**Who reviews:** a member of the Groundwork company, using [review-dispute.mjs](backend/scripts/review-dispute.mjs), as on freelance sites. Every ruling is a public Solana transaction, so anyone can check how the company decides. This is not decentralized arbitration.
 
 **Next steps, not built:**
 
@@ -340,9 +361,9 @@ The token is checked again before every payout.
 
  poster wallet                            escrow vault: 1,620 tokens
       │  1,620 tokens                          │
-      │  ($15 + 8% buffer                      ├──▶ worker  1,562.5 tokens  = $15
-      ▼   at $0.01)                            │
- escrow vault                                  └──▶ poster     57.5 tokens  surplus
+      │  ($15 + 8% buffer                      ├──▶ worker   1,531.25 tokens  = $14.70
+      ▼   at $0.01)                            ├──▶ company     31.25 tokens  = $0.30 (2% fee)
+ escrow vault                                  └──▶ poster      57.50 tokens  surplus
 ```
 
 If the price falls so far that $15 needs more than the escrowed slot, the program refuses the payout (`PayoutAboveCap`).
@@ -365,12 +386,13 @@ All calls go through the backend ([backend/src/coingecko.js](backend/src/coingec
 - **Mobile Wallet Adapter** signs connect, deposit, accept, claim and approve-and-pay ([use-send-instructions.ts](app/src/lib/use-send-instructions.ts)).
 - **One signature to approve and pay:** `[approve, Ed25519 price note, settle]`.
 - **In-app camera only**, no gallery.
-- **GPS** tagging, with Android's mock-location flag reported.
+- **GPS burst:** up to five live readings with each photo. Fake-location apps are refused, and the readings must be accurate, agree with each other and match the pin ([gps.js](backend/src/gps.js)).
+- **Seeker ID:** the backend looks on mainnet for a genuine Seeker Genesis Token with Solana Mobile's own [`@solana-mobile/skr-genesis-token`](https://www.npmjs.com/package/@solana-mobile/skr-genesis-token). Home and the poster's review show the result, and one Seeker cannot do the same job twice from another wallet ([seeker.js](backend/src/seeker.js)).
 - **Native map** with MapLibre and OpenFreeMap vector tiles (OpenStreetMap data, no API key): streets, places, zoom, 3D view, my location, and directions to the job.
 - **Earnings and history** read from the program's claim accounts.
 - **Nearby-job alerts** while the app is open.
 
-Not built yet: Seeker Genesis Token detection in the app, SKR tips, home-screen widget, background push, dApp Store listing.
+Not built yet: SKR tips, home-screen widget, background push, dApp Store listing.
 
 ## How Solana is used
 
@@ -385,12 +407,12 @@ Program **`HDkSieR23f8uRMYgdm3649URYpNLucwzp6UMx3E7mcbZ`** on devnet: [explorer]
 | `approve` / `dispute` | Poster review. A dispute keeps the tokens reserved |
 | `resolve_dispute` | The reviewer (config admin) rules for the worker or the poster |
 | `release_after_timeout` | Releases an unanswered claim after the window, or a disputed one the reviewer never ruled on |
-| `settle` | Verifies the signed price note, pays the worker, returns the surplus |
+| `settle` | Verifies the signed price note, pays the worker, takes the 2% platform fee, returns the surplus |
 | `refund_unclaimed` | After the deadline, returns tokens not tied to an open or disputed claim |
 
 SPL Token and Token-2022 are both supported.
 
-**Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts)) run against devnet and cover the re-priced payout, the cap, a wrong or stale price note, approval order, double claims, fake Seeker tokens, disputes and rulings, timeouts and refunds.
+**Tests** ([groundwork.test.ts](app/anchor/tests/groundwork.test.ts)) run against devnet and cover the re-priced payout, the platform fee, the cap, a wrong or stale price note, approval order, double claims, fake Seeker tokens, disputes and rulings, timeouts and refunds.
 
 The program accepts a Seeker Genesis Token only when Solana Mobile minted it. The tests cover refusing fakes; accepting a real one is untested, because only Solana Mobile can mint them.
 
@@ -415,7 +437,7 @@ Groundwork/
 | Part | State |
 |---|---|
 | Token gate and live quotes | Working against CoinGecko; backend unit tests pass |
-| Program on devnet | Deployed; all 15 tests pass against it |
+| Program on devnet | Deployed; all 17 tests pass against it |
 | App screens | Run on an Android emulator and in the browser preview |
 | Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/QDdzSWUXhPfwp38dawc5hn5qda3wXyKiRRFoAV41npj?cluster=devnet), [payout transaction](https://explorer.solana.com/tx/QpfYyxH2zdcxt8ksHRjtfeAmdQcnvo1mYUQTNKN8rvhhCCG31Ufk6ib9yPDYC3hH6EbyBzfc93MDuaMCAQS7guV?cluster=devnet)). Also tested in the app: refund, a worker collecting from a silent poster ([transaction](https://explorer.solana.com/tx/2eNSu38yfA8YkueVNDixdSSXzbUKLuPj9ZGU9YZat1gr59wPUbmoBkVqKiYx2AQzABpwgueob5Ug9DfNs6zkNvN2?cluster=devnet)), and a disputed claim that the reviewer ruled on ([ruling](https://explorer.solana.com/tx/kbi7z8kL486grgUdr1um9RF6MyHh6wjvUupYWdyPHmYRtRfGXHMSfVEV8KcgoN87KQeBEj4a456TDBnA2zDv1MW?cluster=devnet), [payout](https://explorer.solana.com/tx/hziaPLS8Mgxg5oGMWEzrwECTrHvB9sobtoZcaPd7svq34mxgaiKGAwC7jHfhed9sM4beNyGVhTcAE4oWaLuBfdU?cluster=devnet)). Not yet tested on a physical phone or Seeker |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
@@ -473,12 +495,13 @@ The preview runs the app screens in a browser for looking around and checking to
 
 ## Trust model and limits
 
-- **GPS can be faked.** Proof is layered: in-app photo, one-time code (15 minutes), distance to the pin, mock-location flag, timestamp and the photo hash signed on-chain. The poster sees it all and can dispute.
-- **Disputes rely on one reviewer**, the project's admin key. See [If the poster does not pay](#if-the-poster-does-not-pay).
+- **GPS is harder to fake, not impossible.** The server refuses mock locations, vague, stale or jumping readings, readings outside the radius, and impossible travel since the worker's last proof. A rooted phone can still lie, so the photo, one-time code (15 minutes), on-chain photo hash and the poster's own review matter too.
+- **Disputes rely on one reviewer**, a company team member holding the admin key. See [If the poster does not pay](#if-the-poster-does-not-pay).
 - **If the token falls more than the buffer before payout**, `settle` refuses until the price recovers, because it never pays less than the promised dollars.
 - **The price note is signed by the backend.** The program trusts that one key and checks freshness and job binding. It cannot verify the price itself.
 - **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in. The app names it "Test token (uses Bonk data)", with the symbol TEST. The safety card for the test token describes BONK: our faucet can still mint the test token itself.
-- **Seeker identity:** the app does not yet read a device's Genesis Token, so each wallet is its own identity.
+- **Seeker identity is checked by the backend**, because Seeker tokens exist only on mainnet and the escrow is on devnet. The lookup was verified against a real mainnet holder, but the app has not been used on a Seeker. The record of which Seeker did which job is in the backend's storage. Without a Seeker, each wallet is its own identity.
+- **Real money:** devnet only. The program has had no security audit, so it should not hold mainnet funds yet.
 - **Payout cap** on-chain is the escrowed slot. The 2% price-impact limit is applied when the job is priced.
 - **Backend storage** is a JSON file and a photo folder. A host with a temporary disk, such as the free Render plan used here, resets it on redeploy or after it sleeps, so titles, pins and photos of newly posted jobs can disappear. On-chain data stays, and the 60 demo jobs reload from [backend/seed/jobs.json](backend/seed/jobs.json).
 

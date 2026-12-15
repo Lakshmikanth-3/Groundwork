@@ -11,7 +11,7 @@ import { Attribution, Button, Card, ErrorText, Pill, Screen } from '../../compon
 import { useBalanceQuery } from '../../features/account/data-access/use-balance-query'
 import { useNetwork } from '../../features/network/use-network'
 import { api } from '../../lib/api'
-import { fmtUsd } from '../../lib/chain'
+import { fmtUsd, fromBaseUnits } from '../../lib/chain'
 import { IS_MAINNET, NETWORK_LABEL } from '../../lib/config'
 import { useMyClaims } from '../../lib/use-jobs'
 
@@ -44,7 +44,9 @@ export default function Home() {
 
   const list = claims.data ?? []
   const paid = list.filter((x) => x.claim.status === ClaimStatus.Paid)
-  const earned = paid.reduce((sum, x) => sum + Number(x.job.usdPriceMicro) / 1e6, 0)
+  // Dollars actually received: after the platform fee, at each payout's own price.
+  const earned = paid.reduce((sum, x) => sum + (fromBaseUnits(x.claim.paidTokens, x.job.decimals) * Number(x.claim.paidPriceE12)) / 1e12, 0)
+  const seeker = useQuery({ enabled: !!account, queryKey: ['seeker', account?.address], queryFn: () => api.seeker(account!.address), staleTime: 600_000 })
   const sol = balance.data === undefined || balance.data === null ? null : Number(balance.data) / 1e9
 
   return (
@@ -129,6 +131,15 @@ export default function Home() {
               </Pressable>
             </View>
             <AppAddressLink address={account.address} label="Wallet" />
+            {seeker.data ? (
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="font-body text-slate-400 text-sm">Seeker ID</Text>
+                <Pill
+                  label={seeker.data.verified ? 'VERIFIED SEEKER' : seeker.data.verified === null ? 'COULD NOT CHECK' : 'NO SEEKER TOKEN'}
+                  tone={seeker.data.verified ? 'good' : 'info'}
+                />
+              </View>
+            ) : null}
             {!IS_MAINNET ? (
               faucet.data ? (
                 <Text className="font-semi text-emerald-300 text-sm">Test tokens sent</Text>

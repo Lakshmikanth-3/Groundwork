@@ -11,7 +11,7 @@ import {
   getBase64EncodedWireTransaction, getProgramDerivedAddress, getSignatureFromTransaction, pipe,
   setTransactionMessageFeePayerSigner, setTransactionMessageLifetimeUsingBlockhash, signTransactionMessageWithSigners,
 } from '@solana/kit'
-import { base58Encode } from '../src/solana.js'
+import { base58Encode, decodeClaim } from '../src/solana.js'
 
 const RPC = process.env.SOLANA_RPC_URL ?? 'https://api.devnet.solana.com'
 const API = process.env.API_URL ?? 'https://groundwork-backend-urpm.onrender.com'
@@ -19,17 +19,6 @@ const PROGRAM = address(process.env.PROGRAM_ID ?? 'HDkSieR23f8uRMYgdm3649URYpNLu
 const UNDER_REVIEW = 5
 const rpc = createSolanaRpc(RPC)
 const disc = (name) => createHash('sha256').update(name).digest().subarray(0, 8)
-
-// Claim layout: discriminator 8, job 32, worker 32, identity 32, sgt 1, status 1, photo_hash 32, ...
-function decodeClaim(data) {
-  if (!data.subarray(0, 8).equals(disc('account:Claim'))) throw new Error('That address is not a claim')
-  return {
-    job: base58Encode(data.subarray(8, 40)),
-    worker: base58Encode(data.subarray(40, 72)),
-    status: data[105],
-    photoHash: data.subarray(106, 138).toString('hex'),
-  }
-}
 
 async function list() {
   const found = await rpc
@@ -63,8 +52,9 @@ async function list() {
 
 async function rule(claim, payWorker) {
   const { value } = await rpc.getAccountInfo(claim, { encoding: 'base64' }).send()
-  if (!value || value.owner !== PROGRAM) throw new Error('Claim not found')
-  const c = decodeClaim(Buffer.from(value.data[0], 'base64'))
+  const data = value && Buffer.from(value.data[0], 'base64')
+  if (!value || value.owner !== PROGRAM || !data.subarray(0, 8).equals(disc('account:Claim'))) throw new Error('Claim not found')
+  const c = decodeClaim(data)
   if (c.status !== UNDER_REVIEW) throw new Error('This claim is not under review')
   const key = process.env.ADMIN_PATH ?? `${homedir()}/.config/solana/id.json`
   const admin = await createKeyPairSignerFromBytes(Uint8Array.from(JSON.parse(readFileSync(key, 'utf8'))))

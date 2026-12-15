@@ -35,12 +35,20 @@ export function getSettledEventDiscriminatorBytes(): ReadonlyUint8Array {
   return fixEncoderSize(getBytesEncoder(), 8).encode(SETTLED_EVENT_DISCRIMINATOR)
 }
 
-export type SettledEvent = { job: Address; worker: Address; payout: bigint; surplus: bigint; priceE12: bigint }
+export type SettledEvent = {
+  job: Address
+  worker: Address
+  payout: bigint
+  fee: bigint
+  surplus: bigint
+  priceE12: bigint
+}
 
 export type SettledEventArgs = {
   job: Address | HasAddress
   worker: Address | HasAddress
   payout: number | bigint
+  fee: number | bigint
   surplus: number | bigint
   priceE12: number | bigint
 }
@@ -52,6 +60,7 @@ export function getSettledEventEncoder(): FixedSizeEncoder<SettledEventArgs> {
       ['job', getAddressEncoder()],
       ['worker', getAddressEncoder()],
       ['payout', getU64Encoder()],
+      ['fee', getU64Encoder()],
       ['surplus', getU64Encoder()],
       ['priceE12', getU64Encoder()],
     ]),
@@ -66,6 +75,7 @@ export function getSettledEventDecoder(): FixedSizeDecoder<SettledEvent> {
       ['job', getAddressDecoder()],
       ['worker', getAddressDecoder()],
       ['payout', getU64Decoder()],
+      ['fee', getU64Decoder()],
       ['surplus', getU64Decoder()],
       ['priceE12', getU64Decoder()],
     ]),

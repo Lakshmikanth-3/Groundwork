@@ -63,6 +63,8 @@ export type SettleInstruction<
   TAccountWorkerTokenAccount extends string | AccountMeta<string> = string,
   TAccountPoster extends string | AccountMeta<string> = string,
   TAccountPosterTokenAccount extends string | AccountMeta<string> = string,
+  TAccountTreasury extends string | AccountMeta<string> = string,
+  TAccountTreasuryTokenAccount extends string | AccountMeta<string> = string,
   TAccountInstructionsSysvar extends string | AccountMeta<string> = 'Sysvar1nstructions1111111111111111111111111',
   TAccountTokenProgram extends string | AccountMeta<string> = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
   TAccountAssociatedTokenProgram extends string | AccountMeta<string> = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
@@ -88,6 +90,10 @@ export type SettleInstruction<
       TAccountPosterTokenAccount extends string
         ? WritableAccount<TAccountPosterTokenAccount>
         : TAccountPosterTokenAccount,
+      TAccountTreasury extends string ? ReadonlyAccount<TAccountTreasury> : TAccountTreasury,
+      TAccountTreasuryTokenAccount extends string
+        ? WritableAccount<TAccountTreasuryTokenAccount>
+        : TAccountTreasuryTokenAccount,
       TAccountInstructionsSysvar extends string
         ? ReadonlyAccount<TAccountInstructionsSysvar>
         : TAccountInstructionsSysvar,
@@ -130,6 +136,8 @@ export type SettleAsyncInput<
   TAccountWorkerTokenAccount extends InstructionAccountInput = InstructionAccountInput,
   TAccountPoster extends InstructionAccountInput = InstructionAccountInput,
   TAccountPosterTokenAccount extends InstructionAccountInput = InstructionAccountInput,
+  TAccountTreasury extends InstructionAccountInput = InstructionAccountInput,
+  TAccountTreasuryTokenAccount extends InstructionAccountInput = InstructionAccountInput,
   TAccountInstructionsSysvar extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput = InstructionAccountInput,
   TAccountAssociatedTokenProgram extends InstructionAccountInput = InstructionAccountInput,
@@ -145,6 +153,8 @@ export type SettleAsyncInput<
   workerTokenAccount?: TAccountWorkerTokenAccount
   poster: TAccountPoster
   posterTokenAccount?: TAccountPosterTokenAccount
+  treasury: TAccountTreasury
+  treasuryTokenAccount?: TAccountTreasuryTokenAccount
   instructionsSysvar?: TAccountInstructionsSysvar
   tokenProgram?: TAccountTokenProgram
   associatedTokenProgram?: TAccountAssociatedTokenProgram
@@ -162,6 +172,8 @@ export async function getSettleInstructionAsync<
   TAccountWorkerTokenAccount extends InstructionAccountInput,
   TAccountPoster extends InstructionAccountInput,
   TAccountPosterTokenAccount extends InstructionAccountInput,
+  TAccountTreasury extends InstructionAccountInput,
+  TAccountTreasuryTokenAccount extends InstructionAccountInput,
   TAccountInstructionsSysvar extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TAccountAssociatedTokenProgram extends InstructionAccountInput,
@@ -179,6 +191,8 @@ export async function getSettleInstructionAsync<
     TAccountWorkerTokenAccount,
     TAccountPoster,
     TAccountPosterTokenAccount,
+    TAccountTreasury,
+    TAccountTreasuryTokenAccount,
     TAccountInstructionsSysvar,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
@@ -203,6 +217,11 @@ export async function getSettleInstructionAsync<
     ResolvedInstructionAccountMeta<
       TAccountPosterTokenAccount,
       InstructionAccountInputAddress<TAccountPosterTokenAccount>
+    >,
+    ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
+    ResolvedInstructionAccountMeta<
+      TAccountTreasuryTokenAccount,
+      InstructionAccountInputAddress<TAccountTreasuryTokenAccount>
     >,
     ResolvedInstructionAccountMeta<
       TAccountInstructionsSysvar,
@@ -235,6 +254,8 @@ export async function getSettleInstructionAsync<
     workerTokenAccount: { value: input.workerTokenAccount ?? null, isSigner: false, isWritable: true },
     poster: { value: input.poster ?? null, isSigner: false, isWritable: false },
     posterTokenAccount: { value: input.posterTokenAccount ?? null, isSigner: false, isWritable: true },
+    treasury: { value: input.treasury ?? null, isSigner: false, isWritable: false },
+    treasuryTokenAccount: { value: input.treasuryTokenAccount ?? null, isSigner: false, isWritable: true },
     instructionsSysvar: { value: input.instructionsSysvar ?? null, isSigner: false, isWritable: false },
     tokenProgram: { value: input.tokenProgram ?? null, isSigner: false, isWritable: false },
     associatedTokenProgram: { value: input.associatedTokenProgram ?? null, isSigner: false, isWritable: false },
@@ -289,6 +310,19 @@ export async function getSettleInstructionAsync<
       ],
     })
   }
+  if (!accounts.treasuryTokenAccount.value) {
+    accounts.treasuryTokenAccount.value = await getProgramDerivedAddress({
+      programAddress:
+        'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL' as Address<'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'>,
+      seeds: [
+        getAddressEncoder().encode(getAddressFromResolvedInstructionAccount('treasury', accounts.treasury.value)),
+        getAddressEncoder().encode(
+          getAddressFromResolvedInstructionAccount('tokenProgram', accounts.tokenProgram.value),
+        ),
+        getAddressEncoder().encode(getAddressFromResolvedInstructionAccount('mint', accounts.mint.value)),
+      ],
+    })
+  }
   if (!accounts.instructionsSysvar.value) {
     accounts.instructionsSysvar.value =
       'Sysvar1nstructions1111111111111111111111111' as Address<'Sysvar1nstructions1111111111111111111111111'>
@@ -313,6 +347,8 @@ export async function getSettleInstructionAsync<
       getAccountMeta('workerTokenAccount', accounts.workerTokenAccount),
       getAccountMeta('poster', accounts.poster),
       getAccountMeta('posterTokenAccount', accounts.posterTokenAccount),
+      getAccountMeta('treasury', accounts.treasury),
+      getAccountMeta('treasuryTokenAccount', accounts.treasuryTokenAccount),
       getAccountMeta('instructionsSysvar', accounts.instructionsSysvar),
       getAccountMeta('tokenProgram', accounts.tokenProgram),
       getAccountMeta('associatedTokenProgram', accounts.associatedTokenProgram),
@@ -338,6 +374,11 @@ export async function getSettleInstructionAsync<
       TAccountPosterTokenAccount,
       InstructionAccountInputAddress<TAccountPosterTokenAccount>
     >,
+    ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
+    ResolvedInstructionAccountMeta<
+      TAccountTreasuryTokenAccount,
+      InstructionAccountInputAddress<TAccountTreasuryTokenAccount>
+    >,
     ResolvedInstructionAccountMeta<
       TAccountInstructionsSysvar,
       InstructionAccountInputAddress<TAccountInstructionsSysvar>
@@ -362,6 +403,8 @@ export type SettleInput<
   TAccountWorkerTokenAccount extends InstructionAccountInput = InstructionAccountInput,
   TAccountPoster extends InstructionAccountInput = InstructionAccountInput,
   TAccountPosterTokenAccount extends InstructionAccountInput = InstructionAccountInput,
+  TAccountTreasury extends InstructionAccountInput = InstructionAccountInput,
+  TAccountTreasuryTokenAccount extends InstructionAccountInput = InstructionAccountInput,
   TAccountInstructionsSysvar extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput = InstructionAccountInput,
   TAccountAssociatedTokenProgram extends InstructionAccountInput = InstructionAccountInput,
@@ -377,6 +420,8 @@ export type SettleInput<
   workerTokenAccount: TAccountWorkerTokenAccount
   poster: TAccountPoster
   posterTokenAccount: TAccountPosterTokenAccount
+  treasury: TAccountTreasury
+  treasuryTokenAccount: TAccountTreasuryTokenAccount
   instructionsSysvar?: TAccountInstructionsSysvar
   tokenProgram?: TAccountTokenProgram
   associatedTokenProgram?: TAccountAssociatedTokenProgram
@@ -394,6 +439,8 @@ export function getSettleInstruction<
   TAccountWorkerTokenAccount extends InstructionAccountInput,
   TAccountPoster extends InstructionAccountInput,
   TAccountPosterTokenAccount extends InstructionAccountInput,
+  TAccountTreasury extends InstructionAccountInput,
+  TAccountTreasuryTokenAccount extends InstructionAccountInput,
   TAccountInstructionsSysvar extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TAccountAssociatedTokenProgram extends InstructionAccountInput,
@@ -411,6 +458,8 @@ export function getSettleInstruction<
     TAccountWorkerTokenAccount,
     TAccountPoster,
     TAccountPosterTokenAccount,
+    TAccountTreasury,
+    TAccountTreasuryTokenAccount,
     TAccountInstructionsSysvar,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
@@ -434,6 +483,11 @@ export function getSettleInstruction<
   ResolvedInstructionAccountMeta<
     TAccountPosterTokenAccount,
     InstructionAccountInputAddress<TAccountPosterTokenAccount>
+  >,
+  ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
+  ResolvedInstructionAccountMeta<
+    TAccountTreasuryTokenAccount,
+    InstructionAccountInputAddress<TAccountTreasuryTokenAccount>
   >,
   ResolvedInstructionAccountMeta<
     TAccountInstructionsSysvar,
@@ -465,6 +519,8 @@ export function getSettleInstruction<
     workerTokenAccount: { value: input.workerTokenAccount ?? null, isSigner: false, isWritable: true },
     poster: { value: input.poster ?? null, isSigner: false, isWritable: false },
     posterTokenAccount: { value: input.posterTokenAccount ?? null, isSigner: false, isWritable: true },
+    treasury: { value: input.treasury ?? null, isSigner: false, isWritable: false },
+    treasuryTokenAccount: { value: input.treasuryTokenAccount ?? null, isSigner: false, isWritable: true },
     instructionsSysvar: { value: input.instructionsSysvar ?? null, isSigner: false, isWritable: false },
     tokenProgram: { value: input.tokenProgram ?? null, isSigner: false, isWritable: false },
     associatedTokenProgram: { value: input.associatedTokenProgram ?? null, isSigner: false, isWritable: false },
@@ -501,6 +557,8 @@ export function getSettleInstruction<
       getAccountMeta('workerTokenAccount', accounts.workerTokenAccount),
       getAccountMeta('poster', accounts.poster),
       getAccountMeta('posterTokenAccount', accounts.posterTokenAccount),
+      getAccountMeta('treasury', accounts.treasury),
+      getAccountMeta('treasuryTokenAccount', accounts.treasuryTokenAccount),
       getAccountMeta('instructionsSysvar', accounts.instructionsSysvar),
       getAccountMeta('tokenProgram', accounts.tokenProgram),
       getAccountMeta('associatedTokenProgram', accounts.associatedTokenProgram),
@@ -525,6 +583,11 @@ export function getSettleInstruction<
     ResolvedInstructionAccountMeta<
       TAccountPosterTokenAccount,
       InstructionAccountInputAddress<TAccountPosterTokenAccount>
+    >,
+    ResolvedInstructionAccountMeta<TAccountTreasury, InstructionAccountInputAddress<TAccountTreasury>>,
+    ResolvedInstructionAccountMeta<
+      TAccountTreasuryTokenAccount,
+      InstructionAccountInputAddress<TAccountTreasuryTokenAccount>
     >,
     ResolvedInstructionAccountMeta<
       TAccountInstructionsSysvar,
@@ -555,10 +618,12 @@ export type ParsedSettleInstruction<
     workerTokenAccount: TAccountMetas[7]
     poster: TAccountMetas[8]
     posterTokenAccount: TAccountMetas[9]
-    instructionsSysvar: TAccountMetas[10]
-    tokenProgram: TAccountMetas[11]
-    associatedTokenProgram: TAccountMetas[12]
-    systemProgram: TAccountMetas[13]
+    treasury: TAccountMetas[10]
+    treasuryTokenAccount: TAccountMetas[11]
+    instructionsSysvar: TAccountMetas[12]
+    tokenProgram: TAccountMetas[13]
+    associatedTokenProgram: TAccountMetas[14]
+    systemProgram: TAccountMetas[15]
   }
   data: SettleInstructionData
 }
@@ -566,10 +631,10 @@ export type ParsedSettleInstruction<
 export function parseSettleInstruction<TProgram extends string, TAccountMetas extends readonly AccountMeta[]>(
   instruction: Instruction<TProgram> & InstructionWithAccounts<TAccountMetas> & InstructionWithData<ReadonlyUint8Array>,
 ): ParsedSettleInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 14) {
+  if (instruction.accounts.length < 16) {
     throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
       actualAccountMetas: instruction.accounts.length,
-      expectedAccountMetas: 14,
+      expectedAccountMetas: 16,
     })
   }
   let accountIndex = 0
@@ -591,6 +656,8 @@ export function parseSettleInstruction<TProgram extends string, TAccountMetas ex
       workerTokenAccount: getNextAccount(),
       poster: getNextAccount(),
       posterTokenAccount: getNextAccount(),
+      treasury: getNextAccount(),
+      treasuryTokenAccount: getNextAccount(),
       instructionsSysvar: getNextAccount(),
       tokenProgram: getNextAccount(),
       associatedTokenProgram: getNextAccount(),

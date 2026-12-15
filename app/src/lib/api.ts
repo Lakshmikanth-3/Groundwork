@@ -59,6 +59,8 @@ export type Proof = {
   takenAt: number
   proofLevel: string
   flags: string[]
+  seekerVerified?: boolean
+  gps?: { readings: number; accuracyM: number }
 }
 export type PriceNote = {
   job: string
@@ -110,5 +112,7 @@ export const api = {
   proofs: (job: string) => call<{ proofs: Proof[] }>(`/api/proofs?job=${job}`),
   priceNote: (job: string) => post<PriceNote>('/api/price-note', { job }),
   faucet: (wallet: string) => post<{ signature: string; mint: string }>('/api/faucet', { wallet }, wallet),
+  /** Genuine Seeker Genesis Token on mainnet? `null` when the lookup failed. */
+  seeker: (wallet: string) => call<{ verified: boolean | null }>(`/api/seeker/${wallet}`),
   photoUrl: (path: string) => BACKEND_URL + path,
 }

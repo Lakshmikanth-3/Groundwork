@@ -386,6 +386,19 @@ pub struct Settle<'info> {
         associated_token::token_program = token_program
     )]
     pub poster_token_account: InterfaceAccount<'info, TokenAccount>,
+    /// CHECK: the company wallet that collects the platform fee.
+    #[account(address = config.admin)]
+    pub treasury: UncheckedAccount<'info>,
+    /// `dup`: the company wallet may also be the worker or the poster of a job.
+    #[account(
+        init_if_needed,
+        dup,
+        payer = payer,
+        associated_token::mint = mint,
+        associated_token::authority = treasury,
+        associated_token::token_program = token_program
+    )]
+    pub treasury_token_account: InterfaceAccount<'info, TokenAccount>,
     /// CHECK: address-constrained to the instructions sysvar.
     #[account(address = solana_sdk_ids::sysvar::instructions::ID)]
     pub instructions_sysvar: UncheckedAccount<'info>,
@@ -412,6 +425,9 @@ pub fn handle_settle(ctx: Context<Settle>) -> Result<()> {
     let payout = tokens_for_usd(job.usd_price_micro, note.price_e12, job.decimals)?;
     require!(payout <= job.tokens_per_slot, ErrorCode::PayoutAboveCap);
     let surplus = job.tokens_per_slot - payout;
+    // Split the dollar payout: the platform fee to the company, the rest to the worker.
+    let fee = (payout as u128 * PLATFORM_FEE_BPS as u128 / 10_000) as u64;
+    let worker_gets = payout - fee;
 
     let poster = job.poster;
     let id_bytes = job.job_id.to_le_bytes();
@@ -421,7 +437,8 @@ pub fn handle_settle(ctx: Context<Settle>) -> Result<()> {
 
     let a = &ctx.accounts;
     for (to, amount) in [
-        (a.worker_token_account.to_account_info(), payout),
+        (a.worker_token_account.to_account_info(), worker_gets),
+        (a.treasury_token_account.to_account_info(), fee),
         (a.poster_token_account.to_account_info(), surplus),
     ] {
         if amount == 0 {
@@ -445,14 +462,14 @@ pub fn handle_settle(ctx: Context<Settle>) -> Result<()> {
 
     let claim = &mut ctx.accounts.claim;
     claim.status = ClaimStatus::Paid;
-    claim.paid_tokens = payout;
+    claim.paid_tokens = worker_gets;
     claim.paid_price_e12 = note.price_e12;
 
     let job = &mut ctx.accounts.job;
     job.slots_paid = job.slots_paid.checked_add(1).ok_or(ErrorCode::Overflow)?;
     job.open_claims = job.open_claims.checked_sub(1).ok_or(ErrorCode::Overflow)?;
 
-    emit!(Settled { job: job_key, worker: claim.worker, payout, surplus, price_e12: note.price_e12 });
+    emit!(Settled { job: job_key, worker: claim.worker, payout: worker_gets, fee, surplus, price_e12: note.price_e12 });
     Ok(())
 }
 
@@ -461,6 +478,7 @@ pub struct Settled {
     pub job: Pubkey,
     pub worker: Pubkey,
     pub payout: u64,
+    pub fee: u64,
     pub surplus: u64,
     pub price_e12: u64,
 }

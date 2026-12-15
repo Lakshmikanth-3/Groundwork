@@ -3,9 +3,11 @@ import { createHash, randomInt } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { CoinGeckoError, createCoinGecko } from './coingecko.js'
 import { concentrationWarning, evaluateHealth, labelStandIn, quoteJob, topPools, volatilityBuffer } from './analysis.js'
-import { decodeJob, getAccountData, isAddress, loadSigner, priceNoteMessage, toPriceE12 } from './solana.js'
+import { decodeClaim, decodeJob, findClaim, getAccountData, isAddress, loadSigner, priceNoteMessage, toPriceE12 } from './solana.js'
 import { createStore } from './store.js'
 import { createFaucet } from './faucet.js'
+import { checkGps, distanceM } from './gps.js'
+import { createSeeker } from './seeker.js'
 
 const env = process.env
 const PORT = Number(env.PORT ?? 8787)
@@ -29,6 +31,10 @@ const cg = createCoinGecko({ apiKey: env.COINGECKO_API_KEY, plan: env.COINGECKO_
 const store = createStore(env.DATA_DIR ?? './data')
 const { db } = store
 db.faucet ??= {}
+db.seekers ??= {} // `${job}:${seeker mint}` -> the wallet using it on that job
+
+// Seeker Genesis Tokens live on mainnet, even while the escrow is on devnet.
+const seekerMints = createSeeker(env.MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com')
 
 const faucetSecret = env.FAUCET_SECRET ?? (env.FAUCET_PATH ? readFileSync(env.FAUCET_PATH, 'utf8') : null)
 const faucet = faucetSecret && env.DEMO_MINT ? await createFaucet({ rpcUrl: RPC_URL, secretJson: faucetSecret, mint: env.DEMO_MINT }) : null
@@ -155,15 +161,6 @@ app.post(
   }),
 )
 
-const distanceM = (a, b) => {
-  const R = 6_371_000
-  const rad = (d) => (d * Math.PI) / 180
-  const dLat = rad(b.lat - a.lat)
-  const dLng = rad(b.lng - a.lng)
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
-
 app.get(
   '/api/jobs',
   wrap(async (req, res) => {
@@ -181,6 +178,28 @@ app.get(
   }),
 )
 
+app.get(
+  '/api/seeker/:wallet',
+  wrap(async (req, res) => {
+    const mints = await seekerMints(requireAddress(req.params.wallet, 'wallet'))
+    res.json({ verified: mints === null ? null : mints.length > 0 })
+  }),
+)
+
+/** The same Seeker may not do one job twice, even after its token moves to another wallet. */
+async function seekerFor(job, worker) {
+  const mints = (await seekerMints(worker)) ?? []
+  if (mints.some((m) => (db.seekers[`${job}:${m}`] ?? worker) !== worker)) throw fail(409, 'This Seeker has already worked on this job from another wallet')
+  return mints
+}
+
+/** Accepting signs on-chain, so an open claim proves the caller's wallet took this job. */
+async function requireOpenClaim(job, worker) {
+  const acct = await getAccountData(RPC_URL, await findClaim(PROGRAM_ID, job, worker))
+  if (!acct || acct.owner !== PROGRAM_ID) throw fail(403, 'Accept the job before taking the photo')
+  if (decodeClaim(acct.data).status !== 0) throw fail(409, 'Proof was already submitted for this job')
+}
+
 // One-time code shown on the camera screen and burned into the proof.
 app.post(
   '/api/photo-code',
@@ -188,6 +207,8 @@ app.post(
     const job = requireAddress(req.body?.job, 'job')
     const worker = requireAddress(req.body?.worker, 'worker')
     if (!db.jobs[job]) throw fail(404, 'Unknown job')
+    await requireOpenClaim(job, worker)
+    await seekerFor(job, worker)
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
     const expiresAt = Math.floor(Date.now() / 1000) + CODE_TTL_SECS
     db.codes[`${job}:${worker}`] = { code, expiresAt, used: false }
@@ -211,12 +232,16 @@ app.post(
     const photo = Buffer.from(String(b.photoBase64 ?? ''), 'base64')
     if (photo.length < 1000) throw fail(400, 'Photo missing')
     const photoHash = createHash('sha256').update(photo).digest('hex')
-    const dist = distanceM({ lat: Number(b.lat), lng: Number(b.lng) }, meta)
-    const flags = []
-    if (b.mocked) flags.push('Android reported a mock location')
-    if (!(dist <= meta.radiusM)) flags.push(`Taken ${Math.round(dist)} m from the pin (allowed ${meta.radiusM} m)`)
-    if (Math.abs(Number(b.takenAt) / 1000 - now) > 600) flags.push('Photo timestamp is more than 10 minutes off')
-    if (flags.length && !b.allowFlagged) throw fail(400, flags.join('; '))
+    const takenAt = Number(b.takenAt)
+    if (!(Math.abs(takenAt / 1000 - now) <= 600)) throw fail(400, 'Photo timestamp is more than 10 minutes off')
+    const last = Object.values(db.proofs)
+      .filter((p) => p.worker === worker && p.job !== job)
+      .sort((x, y) => y.takenAt - x.takenAt)[0]
+    const gps = checkGps(b.readings, meta, takenAt, last && { lat: last.lat, lng: last.lng, at: last.takenAt })
+    if (gps.errors.length) throw fail(400, gps.errors.join('; '))
+    await requireOpenClaim(job, worker)
+    const seekers = await seekerFor(job, worker)
+    for (const m of seekers) db.seekers[`${job}:${m}`] = worker
 
     writeFileSync(store.photoPath(`${photoHash}.jpg`), photo)
     entry.used = true
@@ -225,15 +250,17 @@ app.post(
       worker,
       photoHash,
       photoUrl: `/photos/${photoHash}.jpg`,
-      lat: Number(b.lat),
-      lng: Number(b.lng),
-      distanceM: Math.round(dist),
-      takenAt: Number(b.takenAt),
+      lat: gps.lat,
+      lng: gps.lng,
+      distanceM: gps.distanceM,
+      gps: { readings: gps.readings, accuracyM: gps.accuracyM },
+      seekerVerified: seekers.length > 0,
+      takenAt,
       code: b.code,
       identity: isAddress(b.identity) ? b.identity : worker,
       deviceSignature: b.deviceSignature ?? null,
       proofLevel: b.deviceSignature ? 'photo + code + GPS + wallet signature' : 'photo + code + GPS',
-      flags,
+      flags: gps.warnings,
       receivedAt: Date.now(),
     }
     store.save()

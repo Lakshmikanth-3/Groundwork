@@ -1,5 +1,6 @@
 // Minimal Solana helpers: base58, Ed25519 price-note signing, Job account reads.
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto'
+import { address as toAddress, getAddressEncoder, getProgramDerivedAddress } from '@solana/kit'
 
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
@@ -81,12 +82,32 @@ export async function getAccountData(rpcUrl, address) {
   const res = await fetch(rpcUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, { encoding: 'base64' }] }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, { encoding: 'base64', commitment: 'confirmed' }] }),
   })
   const json = await res.json()
   const v = json.result?.value
   if (!v) return null
   return { owner: v.owner, data: Buffer.from(v.data[0], 'base64') }
+}
+
+/** The claim account of a worker on a job (seeds in programs/groundwork/src/constants.rs). */
+export async function findClaim(programId, job, worker) {
+  const enc = getAddressEncoder()
+  const [claim] = await getProgramDerivedAddress({
+    programAddress: toAddress(programId),
+    seeds: ['claim', enc.encode(toAddress(job)), enc.encode(toAddress(worker))],
+  })
+  return claim
+}
+
+/** Claim layout: discriminator 8, job 32, worker 32, identity 32, sgt 1, status 1, photo_hash 32, ... */
+export function decodeClaim(data) {
+  return {
+    job: base58Encode(data.subarray(8, 40)),
+    worker: base58Encode(data.subarray(40, 72)),
+    status: data[105],
+    photoHash: data.subarray(106, 138).toString('hex'),
+  }
 }
 
 /** Decodes a Job account (layout of programs/groundwork/src/state.rs). */

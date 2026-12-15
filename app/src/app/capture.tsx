@@ -13,6 +13,7 @@ import { getSubmitClaimInstruction } from '@project/anchor'
 import { Button, ErrorText, P } from '../components/ui'
 import { api } from '../lib/api'
 import { hexToBytes } from '../lib/chain'
+import { gpsReadings, type GpsReading } from '../lib/location'
 import { useSendInstructions } from '../lib/use-send-instructions'
 
 // In-app camera only (no gallery): photo + GPS + timestamp + one-time server code.
@@ -25,7 +26,7 @@ export default function Capture() {
   const send = useSendInstructions()
   const camera = useRef<CameraView>(null)
   const [permission, requestPermission] = useCameraPermissions()
-  const [shot, setShot] = useState<{ uri: string; base64: string; takenAt: number; lat: number; lng: number; mocked: boolean } | null>(null)
+  const [shot, setShot] = useState<{ uri: string; base64: string; takenAt: number; readings: GpsReading[] } | null>(null)
 
   const code = useQuery({
     enabled: !!account,
@@ -38,18 +39,17 @@ export default function Capture() {
     mutationFn: async () => {
       const { status } = await Location.requestForegroundPermissionsAsync()
       if (status !== 'granted') throw new Error('Location permission is required for proof')
-      const [pos, pic] = await Promise.all([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
-        camera.current!.takePictureAsync({ quality: 0.7, exif: false }),
-      ])
-      const small = await manipulateAsync(pic.uri, [{ resize: { width: 1280 } }], { compress: 0.7, format: SaveFormat.JPEG, base64: true })
+      const [readings, pic] = await Promise.all([gpsReadings(), camera.current!.takePictureAsync({ quality: 0.7, exif: false })])
+      const small = await manipulateAsync(pic.uri, [{ resize: { width: 1280 } }], {
+        compress: 0.7,
+        format: SaveFormat.JPEG,
+        base64: true,
+      })
       setShot({
         uri: small.uri,
         base64: small.base64!,
         takenAt: Date.now(),
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        mocked: pos.mocked ?? false,
+        readings,
       })
     },
   })
@@ -60,15 +60,13 @@ export default function Capture() {
       const bytes = getBase64Encoder().encode(shot.base64)
       const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>)
       const hashHex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
-      // Server checks the code, distance to the pin, mock-location flag and timestamp.
+      // Server checks the code, the GPS readings against the pin, and the timestamp.
       const proof = await api.uploadProof({
         job,
         worker: account.address,
         identity: account.address,
         code: code.data.code,
-        lat: shot.lat,
-        lng: shot.lng,
-        mocked: shot.mocked,
+        readings: shot.readings,
         takenAt: shot.takenAt,
         photoBase64: shot.base64,
       })
@@ -108,7 +106,9 @@ export default function Capture() {
         </View>
       </View>
       <View className="absolute left-0 right-0 bottom-0 p-5 gap-3 bg-black/60" style={{ paddingBottom: insets.bottom + 16 }}>
-        {shot?.mocked ? <Text className="font-body text-amber-400">Android reports a mock location; this proof will be refused.</Text> : null}
+        {shot?.readings.some((r) => r.mocked) ? (
+          <Text className="font-body text-amber-400">Android reports a mock location; this proof will be refused.</Text>
+        ) : null}
         <ErrorText error={code.error ?? take.error ?? submit.error} />
         {shot ? (
           <>
@@ -116,7 +116,10 @@ export default function Capture() {
             <Button label="Retake" icon="refresh" kind="secondary" disabled={submit.isPending} onPress={() => setShot(null)} />
           </>
         ) : (
-          <Button label="Take photo" icon="camera" busy={take.isPending} disabled={!code.data} onPress={() => take.mutate()} />
+          <>
+            {take.isPending ? <Text className="font-body text-white/70 text-center">Hold still. Checking your GPS location…</Text> : null}
+            <Button label="Take photo" icon="camera" busy={take.isPending} disabled={!code.data} onPress={() => take.mutate()} />
+          </>
         )}
       </View>
     </View>

@@ -11,7 +11,7 @@ import { HealthCard } from '../../components/health-card'
 import { JobMap } from '../../components/job-map'
 import { Attribution, Button, Card, Divider, ErrorText, Field, Icon, P, Row, Screen } from '../../components/ui'
 import { api } from '../../lib/api'
-import { fmtTokens, fmtUsd, geoCommit, getMintInfo, toBaseUnits } from '../../lib/chain'
+import { FEE_PERCENT, feeOf, fmtTokens, fmtUsd, geoCommit, getMintInfo, toBaseUnits, workerGets } from '../../lib/chain'
 import { TEST_MINT } from '../../lib/config'
 import { currentPosition } from '../../lib/location'
 import { colors } from '../../lib/theme'
@@ -215,12 +215,14 @@ export default function Post() {
           {q ? (
             <>
               <View className="rounded-2xl bg-slate-950 border border-slate-800 p-4 gap-1">
-                <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">Each worker gets</Text>
+                <Text className="text-slate-400 text-xs font-semi uppercase tracking-wider">Pay per worker</Text>
                 <Text className="text-white text-3xl font-title">{fmtUsd(q.usd)}</Text>
                 <Text className="text-emerald-400 font-semi">
                   = {fmtTokens(q.tokensPerSlot)} {health.data.token.symbol} · sellable for {fmtUsd(q.sellableForUsd)}
                 </Text>
               </View>
+              <Row label="Worker receives" value={fmtUsd(workerGets(q.usd))} />
+              <Row label={`Platform fee (${FEE_PERCENT}%)`} value={fmtUsd(feeOf(q.usd))} />
               <Row label="Live price" value={fmtUsd(q.priceUsd, q.priceUsd < 0.01 ? 8 : 4)} />
               <Row label="Volatility buffer" value={`${Math.round(q.buffer * 100)}%`} />
               <Row
