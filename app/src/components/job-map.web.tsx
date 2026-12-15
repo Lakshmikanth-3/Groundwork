@@ -11,11 +11,13 @@ const TONES = { good: '#D5E8E2', warn: '#E0A85A', bad: '#FF6A2B', me: '#FFFFFF' 
 export function JobMap({
   markers,
   center,
+  centerZoom = 15,
   onPressMarker,
   onLongPress,
 }: {
   markers: MapMarker[]
   center: { lat: number; lng: number } | null
+  centerZoom?: number
   onPressMarker?: (id: string) => void
   onLongPress?: (lat: number, lng: number) => void
   onLocated?: (lat: number, lng: number) => void
@@ -44,8 +46,8 @@ export function JobMap({
   const lat = center?.lat
   const lng = center?.lng
   useEffect(() => {
-    if (lat !== undefined && lng !== undefined) map.current?.jumpTo({ center: [lng, lat], zoom: 15 })
-  }, [lat, lng])
+    if (lat !== undefined && lng !== undefined) map.current?.jumpTo({ center: [lng, lat], zoom: centerZoom })
+  }, [lat, lng, centerZoom])
 
   useEffect(() => {
     const added = markers.map((marker) => {

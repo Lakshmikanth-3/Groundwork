@@ -9,9 +9,12 @@ import { JobMap, type MapMarker } from '../../components/job-map'
 import { Attribution, Button, ErrorText, P } from '../../components/ui'
 import { api, type JobMeta } from '../../lib/api'
 import { useJobsOnChain } from '../../lib/use-jobs'
-import { fmtUsd } from '../../lib/chain'
+import { fmtDistance, fmtUsd } from '../../lib/chain'
 import { currentPosition } from '../../lib/location'
 import { useNow } from '../../lib/use-now'
+
+const NEAR_M = 50_000
+const ANYWHERE_KM = 25_000 // farther than any two points on Earth
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -42,14 +45,18 @@ export default function Work() {
     // Without a location, still show every open job instead of an empty screen.
     enabled: !!here || !!locError,
     queryKey: ['jobs', here?.lat.toFixed(3), here?.lng.toFixed(3)],
-    queryFn: () => api.jobs(here ? { lat: here.lat, lng: here.lng, km: 50 } : {}),
+    queryFn: () => api.jobs(here ? { lat: here.lat, lng: here.lng, km: ANYWHERE_KM } : {}),
     refetchInterval: 20_000,
   })
-  const chain = useJobsOnChain(jobs.data?.jobs.map((j) => j.job) ?? [])
+  const chain = useJobsOnChain((jobs.data?.jobs ?? []).slice(0, 100).map((j) => j.job)) // RPC limit: 100 accounts
   const open = (jobs.data?.jobs ?? []).filter((j) => {
     const c = chain.data?.[j.job]
     return c && c.slotsTaken < c.slotsTotal && Number(c.deadline) * 1000 > now
   })
+  // The map shows every open job; the list shows the ones near you, or the closest ones if there are none.
+  const near = open.filter((j) => (j.distanceM ?? 0) <= NEAR_M)
+  const noneNear = !!here && open.length > 0 && near.length === 0
+  const listed = noneNear ? open.slice(0, 20) : near
   const health = useQuery({
     enabled: open.length > 0,
     queryKey: ['health-many', [...new Set(open.map((j) => j.mint))].sort().join(',')],
@@ -69,7 +76,7 @@ export default function Work() {
       const fresh = jobs.data.jobs.filter((j) => !seen.current!.has(j.job) && (j.distanceM ?? 0) <= 2000)
       for (const j of fresh) {
         void Notifications.scheduleNotificationAsync({
-          content: { title: `New job ${j.distanceM} m away`, body: j.title, data: { job: j.job } },
+          content: { title: `New job ${fmtDistance(j.distanceM ?? 0)} away`, body: j.title, data: { job: j.job } },
           trigger: null,
         })
       }
@@ -85,7 +92,7 @@ export default function Work() {
         id: j.job,
         lat: j.lat,
         lng: j.lng,
-        label: `${fmtUsd(Number(c?.usdPriceMicro ?? 0n) / 1e6, 0)} ${j.tokenSymbol}`,
+        label: fmtUsd(Number(c?.usdPriceMicro ?? 0n) / 1e6, 0),
         tone: h === undefined ? 'warn' : h?.pass ? 'good' : 'bad',
       }
     })
@@ -99,6 +106,7 @@ export default function Work() {
         <JobMap
           markers={markers}
           center={here ?? (open[0] ? { lat: open[0].lat, lng: open[0].lng } : null)}
+          centerZoom={noneNear || !here ? 1 : 11}
           onLocated={(lat, lng) => {
             setHere({ lat, lng })
             setLocError(null)
@@ -107,7 +115,7 @@ export default function Work() {
         />
       </View>
       <FlatList
-        data={open}
+        data={listed}
         keyExtractor={(j) => j.job}
         contentContainerClassName="p-4 gap-3"
         ListHeaderComponent={
@@ -129,7 +137,10 @@ export default function Work() {
             ) : null}
             <ErrorText error={jobs.error} />
             {!here && !locError ? <P muted>Finding your location…</P> : null}
-            {jobs.data && open.length === 0 ? <P muted>{here ? 'No open jobs within 50 km yet.' : 'No open jobs yet.'}</P> : null}
+            {(here || locError) && !jobs.error && !chain.error && (!jobs.data || chain.isLoading) ? <P muted>Loading jobs…</P> : null}
+            <ErrorText error={chain.error} />
+            {noneNear ? <P muted>No open jobs within 50 km. These are the closest ones.</P> : null}
+            {jobs.data && !chain.isLoading && open.length === 0 ? <P muted>No open jobs yet.</P> : null}
           </View>
         }
         ListFooterComponent={open.length ? <Attribution /> : undefined}
@@ -166,7 +177,7 @@ function JobRow({
         <Text className="font-title text-emerald-400 text-lg">{fmtUsd(usd)}</Text>
       </View>
       <Text className="font-body text-slate-500 text-sm">
-        {job.distanceM !== undefined ? `${job.distanceM} m away · ` : ''}paid in {job.tokenSymbol} ·{' '}
+        {job.distanceM !== undefined ? `${fmtDistance(job.distanceM)} away · ` : ''}paid in {job.tokenSymbol} ·{' '}
         {chainJob ? `${chainJob.slotsTotal - chainJob.slotsTaken} of ${chainJob.slotsTotal} slots left` : '…'}
       </Text>
       <Text

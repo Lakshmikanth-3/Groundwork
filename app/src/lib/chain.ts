@@ -100,6 +100,10 @@ export const fmtUsd = (v: number | null | undefined, digits = 2) =>
   v === null || v === undefined || !Number.isFinite(v) ? '—' : `$${v.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })}`
 export const fmtTokens = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: v < 10 ? 4 : 0 })
 
+/** 850 -> "850 m", 1118 -> "1.1 km", 2431000 -> "2,431 km". */
+export const fmtDistance = (m: number) =>
+  m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString('en-US', { maximumFractionDigits: m < 100_000 ? 1 : 0 })} km`
+
 /** Short form for large figures on small tiles, e.g. $296.8M. */
 export function fmtUsdShort(v: number | null | undefined) {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—'

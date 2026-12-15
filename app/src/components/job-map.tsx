@@ -12,19 +12,22 @@ const STREET_ZOOM = 16
 export function JobMap({
   markers,
   center,
+  centerZoom = STREET_ZOOM,
   onPressMarker,
   onLongPress,
   onLocated,
 }: {
   markers: MapMarker[]
   center: { lat: number; lng: number } | null
+  /** Zoom used when the map moves to `center`: street level unless told otherwise. */
+  centerZoom?: number
   onPressMarker?: (id: string) => void
   onLongPress?: (lat: number, lng: number) => void
   /** The "my location" button found the user. */
   onLocated?: (lat: number, lng: number) => void
 }) {
   const camera = useRef<CameraRef>(null)
-  const zoom = useRef(center ? STREET_ZOOM : 1)
+  const zoom = useRef(center ? centerZoom : 1)
   const [ready, setReady] = useState(false)
   const [tilted, setTilted] = useState(false)
   const [locating, setLocating] = useState(false)
@@ -35,9 +38,9 @@ export function JobMap({
   // Move only when the centre itself changes, so the user's own panning and zooming is kept.
   useEffect(() => {
     if (!ready || lat === undefined || lng === undefined) return
-    zoom.current = Math.max(zoom.current, STREET_ZOOM)
-    camera.current?.flyTo({ center: [lng, lat], zoom: zoom.current, duration: 900 })
-  }, [ready, lat, lng])
+    zoom.current = centerZoom
+    camera.current?.flyTo({ center: [lng, lat], zoom: centerZoom, duration: 900 })
+  }, [ready, lat, lng, centerZoom])
 
   useEffect(() => {
     if (!locateFailed) return
@@ -72,7 +75,8 @@ export function JobMap({
   }
 
   return (
-    <View className="flex-1">
+    // Clipped, so pins outside the visible area are not drawn over the rest of the screen.
+    <View className="flex-1 overflow-hidden">
       <Map
         style={{ flex: 1 }}
         mapStyle={MAP_STYLE_URL}
@@ -88,7 +92,7 @@ export function JobMap({
           onLongPress?.(pressLat, pressLng)
         }}
       >
-        <Camera ref={camera} initialViewState={center ? { center: [center.lng, center.lat], zoom: STREET_ZOOM } : { center: [20, 20], zoom: 1 }} />
+        <Camera ref={camera} initialViewState={center ? { center: [center.lng, center.lat], zoom: centerZoom } : { center: [20, 20], zoom: 1 }} />
         {markers.map((m) =>
           m.tone === 'me' ? (
             <Marker key={m.id} id={m.id} lngLat={[m.lng, m.lat]} anchor="center">

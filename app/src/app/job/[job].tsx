@@ -23,7 +23,7 @@ import { NETWORK_LABEL } from '../../lib/config'
 import { colors, gradients } from '../../lib/theme'
 import { useNetwork } from '../../features/network/use-network'
 import { api, ApiError, type Proof } from '../../lib/api'
-import { fmtTokens, fmtUsd, fromBaseUnits, getMintInfo, priceNoteInstruction } from '../../lib/chain'
+import { fmtDistance, fmtTokens, fmtUsd, fromBaseUnits, getMintInfo, priceNoteInstruction } from '../../lib/chain'
 import { useClaim, useJob } from '../../lib/use-jobs'
 import { useSendInstructions } from '../../lib/use-send-instructions'
 import { useNow } from '../../lib/use-now'
@@ -271,7 +271,7 @@ function ProofReview({ job, mint, proof, onDone }: { job: string; mint: string; 
       <Image source={{ uri: api.photoUrl(proof.photoUrl) }} className="w-full h-56 rounded-2xl" resizeMode="cover" />
       <Row label="Worker" value={`${proof.worker.slice(0, 4)}…${proof.worker.slice(-4)}`} />
       <Row label="Proof level" value={proof.proofLevel} />
-      <Row label="Distance to pin" value={`${proof.distanceM} m`} />
+      <Row label="Distance to pin" value={fmtDistance(proof.distanceM)} />
       <Row label="Taken" value={new Date(proof.takenAt).toLocaleString()} />
       {proof.flags.map((f) => (
         <View key={f} className="flex-row items-center gap-2">
