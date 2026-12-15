@@ -14,17 +14,16 @@ Record the poster and worker clips separately, then join them. Cut out loading a
 
 | Starts | Show | Say |
 |---|---|---|
-| 0:00 | Home | "You did the work and sent the photo, then the client disappeared. Groundwork locks the money before the work starts." |
-| 0:08 | Connect, then test tokens | "Mobile Wallet Adapter on devnet, with Solana Mobile's Fake Wallet. A faucet gives free test tokens." |
-| 0:20 | Check tab: USDC, then BONK | "Live CoinGecko data decides which tokens can pay a worker. USDC is blocked. BONK passes all seven checks." |
-| 0:34 | Post: token, $15 job, pin, review | "The worker receives $14.70 and the platform fee is 2%, $0.30." |
-| 1:03 | Sign, then the job page | "One signature locks the tokens in a Solana escrow." |
-| 1:13 | Worker phone: map, job, accept | "The worker sees the pay, the fee and the rules before accepting." |
-| 1:31 | Proof camera, submit | "Live photo, one-time code and several GPS readings. The photo's fingerprint is signed on Solana." |
-| 1:48 | Countdown and Get paid | "If the poster goes silent, the worker collects without them. A dispute keeps the money locked until a reviewer decides." |
-| 1:56 | Poster phone: proof, approve | "The token is checked again, then the payment is sent." |
-| 2:08 | Worker phone: Paid | "The worker receives $14.70 in the community's token." |
-| 2:14 | End card | "Real work, paid in your community's token. Powered by CoinGecko API." |
+| 0:00 | The problem: small tasks, then no reply | "People do small tasks every day to earn a little money. They put up posters, clean a beach, or take photos of a shop. They travel there, finish the job, and send the photo. Then, the client stops replying. No money. And no one to complain to." |
+| 0:18 | Both sides are scared | "The client is scared too. If they pay first, the worker may never go. So both sides have the same question. Who trusts whom first?" |
+| 0:27 | The solution in three steps | "That is why we built Groundwork. The client locks the money before the work starts. The worker does the job, and proves it with a live photo. Then the money is released. Nobody has to trust a stranger." |
+| 0:41 | Why Solana | "Why Solana? Because the money is locked in a program on the blockchain, not in the client's pocket. Anyone can check it. And the fees are tiny, so even a small job makes sense." |
+| 0:54 | Why CoinGecko, then the Check tab: USDC and BONK | "Why CoinGecko? Communities pay in their own token, and some tokens cannot be sold. So we check every token with live CoinGecko data. USDC is blocked, because its issuer can still mint and freeze. BONK passes all seven checks." |
+| 1:14 | Client phone: connect, token, job, pin, review, sign | "Now let me show you the app, working on Solana devnet. I connect my wallet, choose a token, and write the job. I pay fifteen dollars for one worker, and drop a pin on the map. The worker gets fourteen dollars and seventy cents, and our fee is two percent. I sign, and the money is locked." |
+| 1:37 | Worker phone: map, accept, proof camera, sign | "Now I am the worker, on a second phone. I find the job on the map, see the pay, and accept it. At the place, I take a live photo, with a one time code and my GPS location. Old gallery photos are not accepted. Then I sign, and the photo's fingerprint is saved on Solana." |
+| 1:56 | Countdown, then the dispute option | "But what if the client goes silent? After a waiting time, the worker taps Get paid, and collects without them. If the client disputes, the money stays locked until our reviewer decides." |
+| 2:10 | Client approves, worker is paid | "Here, the client checks the photo, and approves. The token is checked once more, and the worker is paid. Fourteen dollars and seventy cents." |
+| 2:21 | End card | "This is Groundwork. Do the work, and get paid. Thank you." |
 
 ## Keep it accurate
 
