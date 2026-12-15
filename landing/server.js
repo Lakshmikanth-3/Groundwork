@@ -55,7 +55,7 @@ http
       })
     }
     let file = url === '/' ? path.join(__dirname, 'index.html') : null
-    if (url === '/marble.svg') file = path.join(__dirname, 'marble.svg')
+    if (url === '/marble.svg' || url === '/scene.js') file = path.join(__dirname, url.slice(1))
     for (const [prefix, dir] of Object.entries(roots)) {
       if (!url.startsWith(prefix)) continue
       const wanted = path.join(dir, url.slice(prefix.length))
