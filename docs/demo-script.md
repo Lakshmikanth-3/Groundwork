@@ -21,7 +21,7 @@ Record the poster and worker clips separately, then join them. Cut out loading a
 | 1:30-1:40 | Job page, View escrow on Solana Explorer | "Here is the escrow on devnet." |
 | 1:40-2:20 | Worker phone: Work map, job, Accept, Take proof photo, Submit | "A worker finds the job on the map and accepts it. The proof is a photo taken in the app, with a one-time code and GPS. The photo's hash is signed on-chain." |
 | 2:20-2:45 | Poster phone: My jobs, photo, Approve and pay, status Paid | "I check the photo and its distance from the pin, then approve. The payout is priced again at the live rate, and unused tokens come back to me." |
-| 2:45-2:55 | Worker phone: job page showing Paid and the amount | "The worker is paid fifteen dollars in the community's token. Groundwork. Data by CoinGecko API." |
+| 2:45-2:55 | Worker phone: job page showing Paid and the amount | "The worker is paid fifteen dollars in the community's token. Groundwork. Powered by CoinGecko API." |
 
 ## Keep it accurate
 

@@ -7,7 +7,7 @@
 <p align="center"><b>Real work. Paid in your community's token.</b></p>
 
 <p align="center">
-  Solana Mobile (Seeker) &nbsp;·&nbsp; Anchor escrow on devnet &nbsp;·&nbsp; Data by CoinGecko API
+  Solana Mobile (Seeker) &nbsp;·&nbsp; Anchor escrow on devnet &nbsp;·&nbsp; Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a>
 </p>
 
 <p align="center">
@@ -17,10 +17,10 @@
 <p align="center">
   <img src="docs/screenshots/home.png" width="250" alt="Home screen with the four steps of a job">
   <img src="docs/screenshots/token-gate.png" width="250" alt="USDC blocked by the token check">
-  <img src="docs/screenshots/post.png" width="250" alt="First step of posting a job">
+  <img src="docs/screenshots/post.png" width="250" alt="Review step: $15 converted to tokens at the live price">
 </p>
 
-<p align="center"><sub>App screens as rendered by the browser preview.</sub></p>
+<p align="center"><sub>App screens from the release APK on an Android emulator.</sub></p>
 
 ---
 
@@ -234,7 +234,7 @@ sequenceDiagram
 
 1. An Android phone or emulator.
 2. A wallet that supports Mobile Wallet Adapter, set to **devnet**. For testing, Solana Mobile's Fake Wallet works.
-3. Groundwork installed: [download the APK](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk). It already points at the hosted backend.
+3. Groundwork installed: [download the APK](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk). It already points at the hosted backend.
 4. To try both sides, use two wallets on two devices. A poster cannot accept their own job.
 
 **Testing with Fake Wallet or an emulator**
@@ -329,7 +329,7 @@ If the price falls so far that $15 needs more than the escrowed slot, the progra
 
 ## How CoinGecko API is used
 
-All calls go through the backend ([backend/src/coingecko.js](backend/src/coingecko.js)), which holds the key. Responses are cached for 60 seconds. Every screen showing this data carries **"Data by CoinGecko API"**.
+All calls go through the backend ([backend/src/coingecko.js](backend/src/coingecko.js)), which holds the key. Responses are cached for 60 seconds. Screens showing this data carry a **"Powered by [CoinGecko API](https://www.coingecko.com/en/api/)"** link.
 
 | Use | Endpoint | Code |
 |---|---|---|
@@ -396,9 +396,9 @@ Groundwork/
 | Token gate and live quotes | Working against CoinGecko; backend unit tests pass |
 | Program on devnet | Deployed; the newest Seeker token check is not deployed or tested yet |
 | App screens | Run on an Android emulator and in the browser preview |
-| Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/FqezAMa2z8BcgJrwK1Avv9QqVxtELZTkqrxMLaJyz6Wx?cluster=devnet)). Not yet tested on a physical phone or Seeker |
+| Wallet signing, posting, photo proof, payout | Completed end to end on devnet with the release APK, two Android emulators and Fake Wallet ([escrow account](https://explorer.solana.com/address/QDdzSWUXhPfwp38dawc5hn5qda3wXyKiRRFoAV41npj?cluster=devnet), [payout transaction](https://explorer.solana.com/tx/QpfYyxH2zdcxt8ksHRjtfeAmdQcnvo1mYUQTNKN8rvhhCCG31Ufk6ib9yPDYC3hH6EbyBzfc93MDuaMCAQS7guV?cluster=devnet)). Not yet tested on a physical phone or Seeker |
 | Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
-| Release APK | [Download groundwork.apk (v1.0.0)](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
+| Release APK | [Download groundwork.apk](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk). Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
 | Demo video | Not published yet |
 
 ## Run it yourself
@@ -453,14 +453,14 @@ The preview runs the app screens in a browser for looking around and checking to
 
 - **GPS can be faked.** Proof is layered: in-app photo, one-time code (15 minutes), distance to the pin, mock-location flag, timestamp and the photo hash signed on-chain. The poster sees it all and can dispute.
 - **The price note is signed by the backend.** The program trusts that one key and checks freshness and job binding. It cannot verify the price itself.
-- **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in.
+- **Devnet tokens are priced from mainnet tokens**, so the checks and prices are real while the escrowed token is a stand-in. The safety card for the test token describes BONK: our faucet can still mint the test token itself.
 - **Seeker identity:** the app does not yet read a device's Genesis Token, so each wallet is its own identity.
 - **Payout cap** on-chain is the escrowed slot. The 2% price-impact limit is applied when the job is priced.
 - **Backend storage** is a JSON file and a photo folder. A host with a temporary disk, such as the free Render plan used here, resets it on redeploy or after it sleeps, so job titles, pins and photos can disappear. On-chain data stays.
 
 ## Release
 
-**[Download the Android APK (v1.0.0, 194 MB)](https://github.com/Lakshmikanth-3/Groundwork/releases/download/v1.0.0/groundwork.apk)** or see the [release page](https://github.com/Lakshmikanth-3/Groundwork/releases/tag/v1.0.0).
+**[Download the latest Android APK (194 MB)](https://github.com/Lakshmikanth-3/Groundwork/releases/latest/download/groundwork.apk)** or see the [release page](https://github.com/Lakshmikanth-3/Groundwork/releases/latest).
 
 The release APK is built with EAS (`eas build --platform android --profile preview`, see [app/eas.json](app/eas.json)) and points at the hosted backend above. The demo video is not published yet.
 
