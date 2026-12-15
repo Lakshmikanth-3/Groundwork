@@ -390,7 +390,9 @@ Groundwork/
 | Program on devnet | Deployed; the newest Seeker token check is not deployed or tested yet |
 | App screens | Run on an Android emulator and in the browser preview |
 | Wallet signing, posting, photo proof, payout on a phone | Not yet tested end to end |
-| Hosted backend, release APK, demo video | Not published yet |
+| Hosted backend | Live on Render (free tier, sleeps when idle, so the first request can take about 30 seconds): https://groundwork-backend-urpm.onrender.com |
+| Release APK | Built with EAS and installed on an Android emulator; the Check tab returns live CoinGecko data through the hosted backend |
+| Demo video | Not published yet |
 
 ## Run it yourself
 
@@ -451,7 +453,7 @@ The preview runs the app screens in a browser for looking around and checking to
 
 ## Release
 
-The APK release and demo video are not published yet.
+The release APK is built with EAS (`eas build --platform android --profile preview`, see [app/eas.json](app/eas.json)) and points at the hosted backend above. The demo video is not published yet.
 
 ## Built from 1 Dec 2026
 
