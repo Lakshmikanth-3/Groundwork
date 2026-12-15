@@ -83,12 +83,35 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit & { wallet?: string }): Promise<T> {
+// Long enough for the free host to wake up and for a photo on mobile data.
+const TIMEOUT_MS = 60_000
+
+/** Fails a request that a weak connection left hanging, so the user can retry. */
+export async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), ms)
+  try {
+    return await run(abort.signal)
+  } catch (e) {
+    if (abort.signal.aborted) throw new Error('The connection is too slow. Check your internet and try again.')
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const call = <T>(path: string, init?: RequestInit & { wallet?: string }) => withTimeout((signal) => request<T>(path, signal, init), TIMEOUT_MS)
+
+async function request<T>(path: string, signal: AbortSignal, init?: RequestInit & { wallet?: string }): Promise<T> {
   const res = await fetch(BACKEND_URL + path, {
     ...init,
+    signal,
     headers: { 'content-type': 'application/json', ...(init?.wallet ? { 'x-wallet': init.wallet } : {}) },
   })
-  const body = await res.json().catch(() => ({}))
+  const body = await res.json().catch((e) => {
+    if (signal.aborted) throw e
+    return {}
+  })
   if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status, body)
   return body as T
 }

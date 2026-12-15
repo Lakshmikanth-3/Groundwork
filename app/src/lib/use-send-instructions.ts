@@ -18,6 +18,7 @@ import {
 } from '@solana/transaction-confirmation'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { AppState } from 'react-native'
+import { withTimeout } from './api'
 
 // Signs and sends instructions through the wallet with Mobile Wallet Adapter
 // (Seed Vault on Seeker). Generalizes the template's counter sender to many
@@ -30,7 +31,7 @@ export function useSendInstructions() {
     const {
       context: { slot: minContextSlot },
       value: latestBlockhash,
-    } = await client.rpc.getLatestBlockhash().send()
+    } = await withTimeout((abortSignal) => client.rpc.getLatestBlockhash().send({ abortSignal }), 20_000)
     const signer = getTransactionSigner(account.address, minContextSlot)
     const instructions = await build(signer)
 
