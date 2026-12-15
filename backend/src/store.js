@@ -9,6 +9,10 @@ export function createStore(dir) {
   const file = join(dir, 'db.json')
   const db = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { jobs: {}, codes: {}, proofs: {} }
 
+  // Demo jobs already escrowed on devnet. Free hosts wipe the disk on restart, so they ship with the code.
+  const seed = new URL('../seed/jobs.json', import.meta.url)
+  if (existsSync(seed)) for (const { geohash, geoSalt, ...j } of JSON.parse(readFileSync(seed, 'utf8'))) db.jobs[j.job] ??= j
+
   const save = () => {
     writeFileSync(file + '.tmp', JSON.stringify(db))
     renameSync(file + '.tmp', file)
