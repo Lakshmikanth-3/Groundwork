@@ -1,0 +1,86 @@
+# EAS upload list. It replaces .gitignore, so it repeats those rules, then drops what the app build does not use.
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+**/.secrets/
+*.keypair.json
+
+# Anchor build output (keep only the IDL, which the app imports)
+app/anchor/target/*
+!app/anchor/target/idl/
+app/anchor/target/idl/hello_world.json
+node_modules/
+
+# Backend runtime data (job metadata, photos)
+backend/data/
+
+# Keys, builds and local notes
+*.apk
+*.aab
+*.keystore
+*.jks
+release/
+**/deployer.json
+**/price-signer.json
+**/faucet.json
+*.log
+.claude/
+
+# Browser preview build
+landing/app-web/
+
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+.env
+*.tsbuildinfo
+app-example
+app/ios
+app/android
+app/anchor/.anchor
+app/anchor/.surfpool
+app/anchor/target/.rustc_info.json
+app/anchor/target/CACHEDIR.TAG
+app/anchor/target/debug
+app/anchor/target/deploy
+app/anchor/target/flycheck*
+app/anchor/target/package
+app/anchor/target/release
+app/anchor/target/sbf-solana-solana
+app/anchor/target/sbpf-solana-solana
+app/anchor/target/test-ledger
+app/anchor/target/tmp
+**/*.rs.bk
+test-ledger
+
+# Not needed to build the app
+.git/
+release/
+docs/
+landing/
+backend/
+app/android/
+app/ios/
+app/.expo/
+app/anchor/target/
+app/anchor/programs/
+app/anchor/tests/
+.env
+.env.*
+**/.secrets/

@@ -7,7 +7,7 @@ Record the poster and worker clips separately, then join them. Cut out loading a
 1. Open https://groundwork-backend-urpm.onrender.com and wait for it to load. Reload it every 10 minutes so the job is not lost.
 2. Poster phone: wallet connected, test tokens received.
 3. Worker phone: a different wallet, connected, with test tokens. Its location must be near the job pin.
-4. On an emulator, open Google Maps once so the GPS starts.
+4. On an emulator, set a location under Extended controls first.
 5. In Fake Wallet, always tap **Authorize**, then **Send transaction to cluster**, within a minute.
 
 ## Shots
