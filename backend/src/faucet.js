@@ -1,5 +1,6 @@
 // Devnet test-token faucet: a little SOL for fees plus a test community token,
-// so a judge can post and complete a job without any other setup.
+// so a judge can post and complete a job without any other setup. The default $15 job
+// escrows about 9M tokens at the BONK price, so one claim covers roughly five of them.
 import {
   address,
   appendTransactionMessageInstructions,
@@ -17,7 +18,7 @@ import {
 import { getTransferSolInstruction } from '@solana-program/system'
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstructionAsync, getMintToInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 
-export async function createFaucet({ rpcUrl, secretJson, mint, solPerClaim = 0.05, tokensPerClaim = 100_000, decimals = 6 }) {
+export async function createFaucet({ rpcUrl, secretJson, mint, solPerClaim = 0.05, tokensPerClaim = 50_000_000, decimals = 6 }) {
   const rpc = createSolanaRpc(rpcUrl)
   const signer = await createKeyPairSignerFromBytes(Uint8Array.from(JSON.parse(secretJson)))
   const mintAddr = address(mint)
